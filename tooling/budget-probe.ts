@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { openSwarmStore, parseSwarmSpec, type BoardMessage, type SwarmRecord, type SwarmSpec, type TraceEvent } from '@simpleswarm/swarm';
 import { readConfig } from '../apps/shared/config.ts';
 import { parseModel, parsePrompt } from '../apps/shared/prompt.ts';
+import { reservationCeiling } from '../modules/runtime/pricing.ts';
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : null;
@@ -61,14 +62,19 @@ export async function queueBudgetProbe(store: ReturnType<typeof openSwarmStore>,
   return run;
 }
 
+/** One conservative GPT reservation, rounded up to whole dollars. */
+export function codexProbeCeiling(): number {
+  return Math.ceil(reservationCeiling({ provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' }, 4096) / 1_000_000) * 1_000_000;
+}
+
 async function main() {
   const [mode, subject, output, ...extra] = process.argv.slice(2);
-  if (!['plan', 'launch', 'verify'].includes(mode ?? '') || !subject || extra.length || (mode === 'plan' ? Boolean(output) : !output)) throw new Error('Use budget-probe.ts plan MODEL | launch MODEL NEW_DIRECTORY | verify SWARM_ID NEW_DIRECTORY. Models: opus48, gpt55. Launch starts paid work.');
+  if (!['plan', 'launch', 'verify'].includes(mode ?? '') || !subject || extra.length || (mode === 'plan' ? Boolean(output) : !output)) throw new Error('Use budget-probe.ts plan MODEL | launch MODEL NEW_DIRECTORY | verify SWARM_ID NEW_DIRECTORY. Models: opus48, gpt61. Launch starts paid work.');
   const config = readConfig();
   if (mode === 'plan' || mode === 'launch') {
     const model = parseModel(subject);
     const prompt = parsePrompt(await Bun.file(new URL('../prompts/budget-probe.md', import.meta.url)).text());
-    const spec = parseSwarmSpec({ ...prompt, title: `Budget awareness · 2 ${model.provider === 'anthropic' ? 'Opus' : 'Codex'} peers`, agentCount: 2, model, budgetMicros: model.provider === 'anthropic' ? 6_000_000 : 17_000_000, workingTargetMicros: 250_000, maxOutputTokens: 4096, maxTurnsPerAgent: 8, maxRunMs: 120_000, idleTimeoutMs: 30_000 });
+    const spec = parseSwarmSpec({ ...prompt, title: `Budget awareness · 2 ${model.provider === 'anthropic' ? 'Opus' : 'Codex'} peers`, agentCount: 2, model, budgetMicros: model.provider === 'anthropic' ? 6_000_000 : codexProbeCeiling(), workingTargetMicros: 250_000, maxOutputTokens: 4096, maxTurnsPerAgent: 8, maxRunMs: 120_000, idleTimeoutMs: 30_000 });
     if (mode === 'plan') { console.log(JSON.stringify({ paidRequests: false, spec }, null, 2)); return; }
     const store = openSwarmStore(config.databasePath);
     try {
@@ -76,7 +82,7 @@ async function main() {
       const directory = resolve(output!);
       await mkdir(directory, { mode: 0o700 });
       await writeFile(`${directory}/intent.json`, JSON.stringify({ spec, automaticRetry: false }, null, 2), { flag: 'wx', mode: 0o600 });
-      const claimPath = `${config.dataDirectory}/budget-probe-${model.provider === 'anthropic' ? 'opus48' : 'gpt55'}-v1.json`;
+      const claimPath = `${config.dataDirectory}/budget-probe-${model.provider === 'anthropic' ? 'opus48' : 'gpt61'}-v1.json`;
       const run = await queueBudgetProbe(store, spec, directory, claimPath);
       console.log(JSON.stringify({ swarmId: run.id, dashboard: `http://127.0.0.1:${config.port}/?swarm=${run.id}`, workingTarget: 0.25, hardCeiling: spec.budgetMicros / 1_000_000 }));
       const terminal = new Set(['completed', 'bailed', 'failed', 'cancelled', 'budget_exhausted', 'interrupted']);

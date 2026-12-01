@@ -11,7 +11,7 @@ import { priceUsage, PRICING_EVIDENCE, reservationCeiling, validatePayload } fro
 import { ResponseEvidence } from '../modules/runtime/response-evidence.ts';
 
 const opus: ModelBinding = { provider: 'anthropic', id: 'claude-opus-4-8', thinking: 'high' };
-const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' };
+const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' };
 const privateMarker = 'SYNTHETIC-PRIVATE-CREDENTIAL-DO-NOT-LOG';
 const context: Context = { systemPrompt: 'Synthetic transport verification.', messages: [{ role: 'user', content: 'Say OK', timestamp: 1 }], tools: [{ name: 'read', description: 'Read shared files', parameters: Type.Object({ path: Type.String() }) }] };
 const stores: SwarmStore[] = [];
@@ -77,7 +77,7 @@ function fixture(binding: ModelBinding, events: unknown[], status = 200, transpo
   };
   const run = async () => {
     const requestContext = transport.context ?? context;
-    const stream = binding.provider === 'anthropic' ? streamAnthropic(getBuiltinModel('anthropic', 'claude-opus-4-8'), normalizeContext(requestContext), options) : streamCodex(getBuiltinModel('openai-codex', 'gpt-5.5'), normalizeContext(requestContext), options);
+    const stream = binding.provider === 'anthropic' ? streamAnthropic(getBuiltinModel('anthropic', 'claude-opus-4-8'), normalizeContext(requestContext), options) : streamCodex(getBuiltinModel('openai-codex', 'gpt-6.1-sol'), normalizeContext(requestContext), options);
     for await (const _event of stream) { /* Consume actual Pi transport events. */ }
     return stream.result();
   };
@@ -86,7 +86,7 @@ function fixture(binding: ModelBinding, events: unknown[], status = 200, transpo
 
 const imageToolContext: Context = { ...context, messages: [
   ...context.messages,
-  { role: 'assistant', api: 'openai-codex-responses', provider: 'openai-codex', model: 'gpt-5.5', timestamp: 2, stopReason: 'toolUse',
+  { role: 'assistant', api: 'openai-codex-responses', provider: 'openai-codex', model: 'gpt-6.1-sol', timestamp: 2, stopReason: 'toolUse',
     usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
     content: [{ type: 'toolCall', id: 'fixture_read', name: 'read', arguments: { path: 'fixture.png' } }] },
   { role: 'toolResult', toolCallId: 'fixture_read', toolName: 'read', timestamp: 3, isError: false,
@@ -107,7 +107,7 @@ for (const scenario of ['fetch-rejection', 'empty-sse'] as const) {
     else expect(check.evidence.error?.code).toBe('response_incomplete');
     expect(() => check.evidence.verify(message.usage)).toThrow();
     check.liability.uncertain(check.evidence.error!.message);
-    expect(check.store.budget(check.created.id).uncertainMicros).toBe(16_260_000);
+    expect(check.store.budget(check.created.id).uncertainMicros).toBe(7_170_000);
     expect(check.store.budget(check.created.id).settledMicros).toBe(0);
     expect(JSON.stringify({ message, error: check.evidence.error, events: check.store.events(check.created.id), ledger: check.store.reservations(check.created.id) })).not.toContain(privateMarker);
   });
@@ -120,17 +120,27 @@ describe('actual pinned Pi provider transports through intercepted HTTP', () => 
     const payload = JSON.parse(check.actualBody());
     expect(payload.system[0].text).toContain('Claude Code'); expect(check.actualBody()).not.toContain('cache_control');
     expect(payload.thinking.type).toBe('adaptive'); expect(payload.output_config.effort).toBe('high'); expect(payload.max_tokens).toBe(16000);
-    expect(check.betaHeader()).toBe('claude-code-20250219,oauth-2025-04-20,mid-conversation-tool-changes-2026-07-01');
+    expect(check.betaHeader()).toBe('claude-code-20250219,oauth-2025-04-20,inline-tools-2026-09-15');
     expect(check.authorization()).toBe('Bearer sk-ant-oat01-fixture-not-a-real-credential');
     const verified = check.evidence.verify(message.usage); expect(verified.responseModel).toBe(opus.id);
     check.liability.settle(priceUsage(opus, verified.usage), verified.usage); expect(check.store.budget(check.created.id).settledMicros).toBe(150);
   });
-  test('Codex actually uses injected SSE fetch and omits max_output_tokens while preserving High', async () => {
+  test('Codex actually uses injected SSE fetch, sends the requested max_output_tokens and preserves High', async () => {
     const check = fixture(codex, codexEvents()); const message = await check.run();
     expect(message.stopReason).toBe('stop'); expect(check.calls()).toBe(1);
-    const payload = JSON.parse(check.actualBody()); expect(payload.reasoning.effort).toBe('high'); expect(payload.max_output_tokens).toBeUndefined();
+    const payload = JSON.parse(check.actualBody()); expect(payload.reasoning.effort).toBe('high'); expect(payload.max_output_tokens).toBe(16000);
     const verified = check.evidence.verify(message.usage); expect(verified.usage).toEqual({ input: 17, output: 2, cacheRead: 3, cacheWrite: 0 });
-    check.liability.settle(priceUsage(codex, verified.usage), verified.usage); expect(check.store.budget(check.created.id).settledMicros).toBe(147);
+    check.liability.settle(priceUsage(codex, verified.usage), verified.usage); expect(check.store.budget(check.created.id).settledMicros).toBe(55);
+  });
+  // Source: Pi upgrade plan. GPT-6.1 Sol bills 30-minute cache writes by default; 12-hour writes cost twice as much and are unpriced.
+  test('Codex settles 30-minute cache writes at the tariff and refuses 12-hour cache writes', async () => {
+    const written = (ttl12h: number) => ({ input_tokens: 2020, output_tokens: 2, total_tokens: 2022, input_tokens_details: { cached_tokens: 3, cache_write_tokens: 2000, cache_write_tokens_details: { ttl_30m_tokens: 2000 - ttl12h, ttl_12h_tokens: ttl12h } } });
+    const accepted = fixture(codex, codexEvents(codex.id, written(0))); const message = await accepted.run();
+    const verified = accepted.evidence.verify(message.usage); expect(verified.usage).toEqual({ input: 17, output: 2, cacheRead: 3, cacheWrite: 2000 });
+    accepted.liability.settle(priceUsage(codex, verified.usage), verified.usage); expect(accepted.store.budget(accepted.created.id).settledMicros).toBe(5055);
+    const refused = fixture(codex, codexEvents(codex.id, written(1))); const refusedMessage = await refused.run();
+    expect(refusedMessage.stopReason).toBe('error'); expect(() => refused.evidence.verify(refusedMessage.usage)).toThrow('12-hour');
+    refused.liability.uncertain(refused.evidence.error!.message); expect(refused.store.budget(refused.created.id).uncertainMicros).toBe(7_170_000);
   });
   for (const binding of [opus, codex]) {
     test(`${binding.provider} retains sanitized HTTP status without retries, body secrets, or released liability`, async () => {
@@ -190,7 +200,7 @@ test('Codex response.failed reports only its allowlisted error code and retains 
   expect(message.stopReason).toBe('error'); expect(check.calls()).toBe(1);
   expect(check.evidence.error).toMatchObject({ code: 'provider_sse_error', providerErrorType: 'server_error' });
   check.liability.uncertain(check.evidence.error!.message);
-  expect(check.store.budget(check.created.id).uncertainMicros).toBe(16_260_000);
+  expect(check.store.budget(check.created.id).uncertainMicros).toBe(7_170_000);
   expect(JSON.stringify({ message, error: check.evidence.error, events: check.store.events(check.created.id) })).not.toContain(privateMarker);
 });
 
@@ -234,7 +244,7 @@ test('Codex keeps dispatching JSON types rather than ignored SSE event names', a
   const message = await check.run();
   expect(message.stopReason).toBe('stop'); expect(check.calls()).toBe(1); expect(check.evidence.error).toBeUndefined();
   const verified = check.evidence.verify(message.usage); check.liability.settle(priceUsage(codex, verified.usage), verified.usage);
-  expect(check.store.budget(check.created.id).settledMicros).toBe(147);
+  expect(check.store.budget(check.created.id).settledMicros).toBe(55);
 });
 
 test('an earlier model mismatch stays authoritative and never echoes a malicious model string', async () => {

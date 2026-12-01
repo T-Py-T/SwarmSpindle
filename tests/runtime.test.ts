@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Database } from 'bun:sqlite';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { openSwarmStore, parseSwarmSpec, type Actor, type ModelBinding, type SwarmStore } from '@simpleswarm/swarm';
@@ -17,7 +18,7 @@ afterEach(async () => {
   for (const path of directories.splice(0)) await rm(path, { recursive: true, force: true });
 });
 const opus: ModelBinding = { provider: 'anthropic', id: 'claude-opus-4-8', thinking: 'high' };
-const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' };
+const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' };
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 };
 const endpoint = 'https://api.anthropic.com/v1/messages';
 const signal = () => new AbortController().signal;
@@ -120,6 +121,23 @@ describe('swarm admission circuit', () => {
     expect((await current.admission.acquire(current.actor, 100, 'Still open', signal())).ceilingMicros).toBe(100);
   });
 
+  // Source: Pi upgrade plan, beta-header gate. Pi 1.7 can add message-threads, fallback and effort betas that the payload check never sees.
+  test('an unaudited anthropic-beta header is refused before dispatch and releases its hold at $0', async () => {
+    const current = fixture(); let calls = 0;
+    const send = intercepted(async () => { calls++; return new Response(); });
+    const refused = gate(current, 30, send);
+    await refused.prepare();
+    await expect(refused.fetch(endpoint, { method: 'POST', headers: { 'anthropic-beta': 'claude-code-20250219,oauth-2025-04-20,message-threads-2026-08-12' } })).rejects.toThrow('beta');
+    expect(current.store.budget(current.run.id).reservedMicros).toBe(30);
+    refused.uncertain('Refused before transport');
+    expect(calls).toBe(0); expect(current.admission.failure(current.run.id)).toBeUndefined();
+    expect(current.store.budget(current.run.id)).toMatchObject({ availableMicros: 100, reservedMicros: 0, uncertainMicros: 0, settledMicros: 0 });
+    const audited = gate(current, 30, send);
+    await audited.prepare();
+    await audited.fetch(new Request(endpoint, { method: 'POST', headers: { 'anthropic-beta': 'claude-code-20250219,oauth-2025-04-20,inline-tools-2026-09-15' } }));
+    expect(calls).toBe(1);
+  });
+
   test('uncertainty in one swarm does not block another swarm using the same admission instance', async () => {
     const current = fixture();
     const request = gate(current, 30, intercepted(async () => new Response()));
@@ -142,25 +160,53 @@ describe('swarm admission circuit', () => {
 });
 
 describe('pricing for one actual Pi session', () => {
-  test('GPT-5.5 retains long-context pricing after input shrinks, including cached input', () => {
+  // Source: Pi upgrade plan tariff. Long-context rates apply once input, cache reads and cache writes together exceed 272,000, for the rest of the session.
+  test('GPT-6.1 Sol retains long-context pricing after input shrinks, counting cached and cache-written input', () => {
     const session = new SessionPricing(codex);
     const small = { input: 100, output: 200, cacheRead: 3, cacheWrite: 0 };
-    expect(session.price(small)).toBe(6502);
-    expect(session.price({ input: 272_000, output: 1, cacheRead: 0, cacheWrite: 0 })).toBe(1_360_030);
-    expect(session.price({ input: 1, output: 1, cacheRead: 272_000, cacheWrite: 0 })).toBe(272_055);
-    expect(session.price(small)).toBe(10_003);
-    expect(session.price({ input: 0, output: 1, cacheRead: 3, cacheWrite: 0 })).toBe(48);
-    expect(new SessionPricing(codex).price(small)).toBe(6502);
+    expect(session.price(small)).toBe(2201);
+    expect(session.price({ input: 272_000, output: 1, cacheRead: 0, cacheWrite: 0 })).toBe(544_010);
+    expect(session.price({ input: 1, output: 1, cacheRead: 0, cacheWrite: 272_000 })).toBe(1_360_019);
+    expect(session.price(small)).toBe(3401);
+    expect(session.price({ input: 0, output: 1, cacheRead: 3, cacheWrite: 0 })).toBe(16);
+    expect(new SessionPricing(codex).price(small)).toBe(2201);
   });
 
   test('invalid usage cannot change session pricing, and Opus has no Codex premium', () => {
     const session = new SessionPricing(codex);
-    expect(() => session.price({ input: 273_000, output: 1, cacheRead: 0, cacheWrite: 1 })).toThrow();
-    expect(session.price(usage)).toBe(35);
+    expect(() => session.price({ input: 1_000_000, output: 1, cacheRead: 0, cacheWrite: 50_001 })).toThrow();
+    expect(session.price(usage)).toBe(12);
     const anthropic = new SessionPricing(opus);
     expect(anthropic.price({ input: 273_000, output: 1, cacheRead: 0, cacheWrite: 0 })).toBe(1_365_025);
     expect(anthropic.price(usage)).toBe(30);
   });
+});
+
+// Source: Pi upgrade plan. A run queued with gpt-5.5 before the upgrade must stop at preflight without holding money or sending a request.
+test('a queued run saved with the retired gpt-5.5 binding fails preflight with no reservation and no request', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'swarm-retired-model-')); directories.push(directory);
+  const path = join(directory, 'swarm.sqlite');
+  const writer = openSwarmStore(path);
+  const queued = writer.createSwarm(parseSwarmSpec({ task: 'Synthetic retired model fixture', definitionOfDone: 'Preflight refuses it', finalOutput: 'fixture.txt', agentCount: 1, budgetMicros: 50_000_000, model: codex }));
+  writer.close();
+  const database = new Database(path);
+  const row = database.query<{ body: string }, [string]>('SELECT body FROM swarms WHERE id = ?').get(queued.id)!;
+  database.query('UPDATE swarms SET body = ? WHERE id = ?').run(row.body.replaceAll('"gpt-6.1-sol"', '"gpt-5.5"'), queued.id); database.close();
+  const store = openSwarmStore(path); stores.push(store); store.registerWorker('retired-model-fixture', process.pid);
+  const run = store.claimNextSwarm('retired-model-fixture'); if (!run) throw new Error('Missing retired-model run');
+  expect(run.spec.model.id).toBe('gpt-5.5');
+  let requests = 0; let catalogReads = 0;
+  const send = intercepted(async () => { requests++; return new Response(); });
+  const sandbox: Sandbox = { check: async () => ({ ready: true, reason: 'Synthetic retired-model fixture', image: 'fixture' }), execute: async () => { throw new Error('Shell execution forbidden'); }, stop: async () => {} };
+  const runtime = createPiRuntime({ store, sandbox, sessionDirectory: directory }, { createModels: async () => { catalogReads++; throw new Error('Catalog must not be needed'); }, fetch: send });
+  try {
+    await expect(runtime.run(run, signal())).rejects.toMatchObject({ code: 'preflight_failed' });
+    const state = store.getSwarm(run.id);
+    expect(state.status).toBe('failed');
+    expect(requests).toBe(0); expect(catalogReads).toBe(0);
+    expect(store.reservations(run.id)).toHaveLength(0);
+    expect(state.budget).toMatchObject({ reservedMicros: 0, uncertainMicros: 0, settledMicros: 0 });
+  } finally { await runtime.dispose(); }
 });
 
 function completedToolResponse() {

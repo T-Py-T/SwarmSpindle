@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openSwarmStore, parseSwarmSpec, type Actor, type SwarmStore, type TraceEvent } from '@simpleswarm/swarm';
 import { budgetAwareness, type BudgetAwareness } from '../modules/runtime/budget-awareness.ts';
-import { assessBudgetProbe, queueBudgetProbe } from '../tooling/budget-probe.ts';
+import { assessBudgetProbe, codexProbeCeiling, queueBudgetProbe } from '../tooling/budget-probe.ts';
 import { requireGuidanceEvidence } from '../tooling/swarm-retest.ts';
 
 const stores: SwarmStore[] = [];
@@ -283,4 +283,9 @@ describe('durable budget probe launch claim', () => {
     expect(JSON.parse(await readFile(f.claimPath, 'utf8'))).toEqual(claim);
     expect(f.store.reservations(existing.id)).toEqual([]);
   });
+});
+
+// Source: Pi upgrade plan. The GPT probe's hard ceiling covers one $7.17 GPT-6.1 Sol reservation, rounded up to whole dollars.
+test('the GPT budget probe ceiling covers one reservation rounded up to $8', () => {
+  expect(codexProbeCeiling()).toBe(8_000_000);
 });

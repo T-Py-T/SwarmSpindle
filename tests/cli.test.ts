@@ -22,7 +22,10 @@ describe('operator launch contract',()=>{
     expect(()=>parsePrompt('Draw something')).toThrow('Definition of Done');
     expect(parseDollars('50')).toBe(50_000_000);expect(parseDollars('0.01')).toBe(10_000);
     for(const value of ['0','-1','1e2','NaN','0.001'])expect(()=>parseDollars(value)).toThrow();
-    expect(parseModel('opus48').id).toBe('claude-opus-4-8');expect(parseModel('gpt55').thinking).toBe('high');expect(()=>parseModel('latest')).toThrow('No model substitution');
+    expect(parseModel('opus48').id).toBe('claude-opus-4-8');expect(()=>parseModel('latest')).toThrow('No model substitution');
+    // Source: Pi upgrade plan. OpenAI retired gpt-5.5 from Codex; gpt-6.1-sol replaces it and old aliases are never substituted.
+    for(const alias of ['gpt61','gpt-6.1-sol','openai-codex/gpt-6.1-sol'])expect(parseModel(alias)).toEqual({provider:'openai-codex',id:'gpt-6.1-sol',thinking:'high'});
+    for(const alias of ['gpt55','gpt-5.5','openai-codex/gpt-5.5'])expect(()=>parseModel(alias)).toThrow('No model substitution');
   });
   test('queues exact thirty-agent settings and persists status without model work',async()=>{
     const root=await fixture();const launch=await cli(root,'30','opus48','50',join(root,'prompt.md'));expect(launch.code).toBe(0);
@@ -33,7 +36,7 @@ describe('operator launch contract',()=>{
     const stop=await cli(root,'stop',receipt.id);expect(stop.code).toBe(0);expect(JSON.parse(stop.stdout).status).toBe('cancelled');
   });
   test('invalid launches do not create a swarm',async()=>{
-    const root=await fixture();for(const args of [['0','opus48','50'],['30','latest','50'],['30','gpt55','-1']])expect((await cli(root,...args,join(root,'prompt.md'))).code).toBe(1);
+    const root=await fixture();for(const args of [['0','opus48','50'],['30','latest','50'],['30','gpt55','50'],['30','gpt61','-1']])expect((await cli(root,...args,join(root,'prompt.md'))).code).toBe(1);
     expect(JSON.parse((await cli(root,'status')).stdout).swarms).toEqual([]);
   });
   test('persists positive working targets up to the separate hard ceiling without starting agents',async()=>{

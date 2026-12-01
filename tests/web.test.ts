@@ -225,7 +225,7 @@ describe('FR-36 control HTTP authentication and request boundaries', () => {
     const invalid = [
       { agentCount: 0 }, { agentCount: 101 }, { budgetMicros: 0 }, { budgetMicros: -1 },
       { model: { provider: 'anthropic', id: 'invented-model', thinking: 'high' } },
-      { model: { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'low' } },
+      { model: { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'low' } },
       { finalOutput: '../escape' }, { task: '' }, { definitionOfDone: '' }, { unexpected: true },
     ];
     for (const overrides of invalid) expect((await fixture.post('/api/swarms', { ...webSpec, ...overrides })).status).toBe(400);

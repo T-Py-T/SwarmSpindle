@@ -12,7 +12,7 @@ import { PRICING_EVIDENCE, priceUsage, reservationCeiling, validatePayload } fro
 import { createSwarmTools } from '../modules/runtime/tools.ts';
 
 const [sessionPath, receiptPath, ...extra] = process.argv.slice(2);
-const model: ModelBinding = { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' };
+const model: ModelBinding = { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' };
 const hash = (value: string | Uint8Array) => createHash('sha256').update(value).digest('hex');
 class ReplayCheckError extends Error { constructor(readonly code: string) { super(code); } }
 function requireCheck(condition: unknown, code: string): asserts condition { if (!condition) throw new ReplayCheckError(code); }
@@ -106,7 +106,7 @@ async function main() {
       const compressed = Buffer.from(await request.arrayBuffer()); const decoded = zstdDecompressSync(compressed);
       requireCheck(hash(decoded) === expectedBodyHash, 'wire_payload_changed');
       const payload = JSON.parse(decoded.toString()); validatePayload(model, 16000, payload);
-      requireCheck(payload.max_output_tokens === undefined, 'unexpected_codex_output_token_cap');
+      requireCheck(payload.max_output_tokens === 16000, 'unexpected_codex_output_token_cap');
       const received: { sha256: string; bytes: number; mimeType: string }[] = [];
       let toolResults = 0;
       for (const item of payload.input) {
@@ -157,7 +157,7 @@ async function main() {
         }, { preconnect: () => { throw new Error('preconnect_forbidden'); } });
         const liability = new RequestLiability({ store, actor, admission: new BudgetAdmission(store), ceiling: reservationCeiling(model, 16000), evidence: PRICING_EVIDENCE, signal, fetch: evidence.wrapFetch(mappedFetch) });
         const apiKey = `fixture.${Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'synthetic-no-account' } })).toString('base64')}.fixture`;
-        const stream = streamSimple(getBuiltinModel('openai-codex', 'gpt-5.5'), normalizeContext(context), { apiKey, signal, reasoning: 'high', maxTokens: 16000, cacheRetention: 'none', transport: 'sse', maxRetries: 0, timeoutMs: 3000, fetch: liability.fetch,
+        const stream = streamSimple(getBuiltinModel('openai-codex', 'gpt-6.1-sol'), normalizeContext(context), { apiKey, signal, reasoning: 'high', maxTokens: 16000, cacheRetention: 'none', transport: 'sse', maxRetries: 0, timeoutMs: 3000, fetch: liability.fetch,
           onPayload: async payload => { validatePayload(model, 16000, payload); expectedBodyHash = hash(JSON.stringify(payload)); await liability.prepare(); },
         });
         for await (const _event of stream) { /* No model output or private context is logged. */ }
@@ -168,7 +168,7 @@ async function main() {
           requireCheck(message.stopReason === 'stop', 'complete_replay_did_not_finish');
           const verified = evidence.verify(message.usage); requireCheck(verified.usage.input === 17 && verified.usage.cacheRead === 3 && verified.usage.output === 2, 'normalized_token_usage_changed');
           liability.settle(priceUsage(model, verified.usage), verified.usage);
-          requireCheck(store.budget(run.id).settledMicros === 147, 'synthetic_settlement_wrong');
+          requireCheck(store.budget(run.id).settledMicros === 55, 'synthetic_settlement_wrong');
         } else {
           requireCheck(message.stopReason === 'error' && evidence.error?.code === 'response_incomplete', 'cut_stream_not_classified');
           liability.uncertain('Injected EOF before terminal SSE; synthetic ledger only.');

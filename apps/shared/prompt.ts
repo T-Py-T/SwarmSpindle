@@ -12,8 +12,8 @@ export function parsePrompt(document: string): { task: string; definitionOfDone:
 
 export function parseModel(alias: string): ModelBinding {
   if (['opus48', 'opus-4.8', 'anthropic/claude-opus-4-8', 'claude-opus-4-8'].includes(alias)) return { provider: 'anthropic', id: 'claude-opus-4-8', thinking: 'high' };
-  if (['gpt55', 'gpt-5.5', 'openai-codex/gpt-5.5'].includes(alias)) return { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' };
-  throw new Error('Supported models: opus48 (Opus 4.8 High) or gpt55 (GPT-5.5 High). No model substitution is performed.');
+  if (['gpt61', 'gpt-6.1-sol', 'openai-codex/gpt-6.1-sol'].includes(alias)) return { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' };
+  throw new Error('Supported models: opus48 (Opus 4.8 High) or gpt61 (GPT-6.1 Sol High). No model substitution is performed.');
 }
 
 export function parseDollars(value: string): number {

@@ -7,7 +7,7 @@ import { createWebServers } from '../../apps/web/server.ts';
 export const webSpec = parseSwarmSpec({
   title: 'HTTP acceptance swarm', task: 'Produce an independently checked artifact.',
   definitionOfDone: 'The artifact is available with a review record.', finalOutput: 'index.html',
-  agentCount: 2, model: { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' }, budgetMicros: 1_000_000,
+  agentCount: 2, model: { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' }, budgetMicros: 1_000_000,
 });
 
 async function availablePorts(): Promise<{ port: number; previewPort: number }> {

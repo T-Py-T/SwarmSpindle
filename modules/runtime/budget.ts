@@ -1,5 +1,5 @@
 import { SwarmError, type Actor, type Reservation, type SwarmStore, type TokenUsage } from '@simpleswarm/swarm';
-import { RuntimeError } from './pricing.ts';
+import { RuntimeError, validateAnthropicBetas } from './pricing.ts';
 
 export function waitFor(ms: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
@@ -132,6 +132,11 @@ export class RequestLiability {
       throw new RuntimeError('endpoint_invalid', 'Only the audited inference operation is permitted.');
     }
     await this.reserve();
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+    const betas = headers.get('anthropic-beta');
+    // Headers are invisible to the payload check; refusing before the attempt is marked releases the hold at $0.
+    try { if (betas !== null) validateAnthropicBetas(betas.split(',').filter(feature => feature.trim().length > 0)); }
+    catch (cause) { this.failure = cause instanceof RuntimeError ? cause : new RuntimeError('payload_invalid', 'Request headers could not be verified.'); throw cause; }
     const suppliedSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
     this.options.signal.throwIfAborted(); suppliedSignal?.throwIfAborted();
     try { this.options.admission.assertOpen(this.options.actor.swarmId); }

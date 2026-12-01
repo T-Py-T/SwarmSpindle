@@ -53,7 +53,7 @@ bun tooling/budget-probe.ts plan opus48
 Not checked, and not claimed:
 
 - **No swarm was launched.** `bun run doctor` exited 1 because `localhost/simpleswarm-sandbox:1` is not built. `podman machine list` showed `podman-machine-default` running, then `podman images` failed with an overlay `readlink` error and `podman build` of that image failed with `faccessat ... connection refused`. Pi login was not completed. Do not read the screenshots as a launch that worked on this machine.
-- **No Pi version and no spend total are asserted here.** The lockfile pins `@earendil-works/pi-coding-agent` (this checkout installed 0.87.1). Reservation math lives in [`modules/runtime/pricing.ts`](modules/runtime/pricing.ts): GPT-5.5 at High returns a fixed ceiling, and Opus at High is a base plus a per-output-token term. Historical run charges, where they exist, are in the validation notes, not restated as a new measurement.
+- **No Pi version and no spend total are asserted here.** The lockfile pins `@earendil-works/pi-coding-agent` (this checkout installed 1.7.0). Reservation math lives in [`modules/runtime/pricing.ts`](modules/runtime/pricing.ts): GPT-6.1 Sol at High returns a fixed ceiling, and Opus at High is a base plus a per-output-token term. Historical run charges, where they exist, are in the validation notes, not restated as a new measurement.
 - **A launch still costs money** once doctor is actually ready. It bills the account you logged into Pi. The ceiling bounds admission. It does not set the provider's invoice.
 
 ## Getting started
@@ -83,7 +83,7 @@ Log in with the pinned Pi CLI and your own provider account. Leave without sendi
 bun run ./node_modules/@earendil-works/pi-coding-agent/dist/cli.js
 ```
 
-Two models are allowed, both at High reasoning, and neither is substituted: `claude-opus-4-8` through Pi's Anthropic provider, and `gpt-5.5` through Pi's OpenAI Codex provider.
+Two models are allowed, both at High reasoning, and neither is substituted: `claude-opus-4-8` through Pi's Anthropic provider, and `gpt-6.1-sol` (GPT-6.1 Sol) through Pi's OpenAI Codex provider. OpenAI retired `gpt-5.5` from Codex; runs saved with it still load, but new runs cannot use it.
 
 ```sh
 bun run doctor

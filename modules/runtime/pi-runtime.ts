@@ -200,11 +200,12 @@ export function createPiRuntime(options: RuntimeOptions, dependencies: PiRuntime
     }, () => peer?.turns ?? 0);
     const { session } = await createAgentSession({ cwd: directory, agentDir: directory, modelRuntime: models, model, thinkingLevel: 'high',
       resourceLoader: isolatedResources(peerPrompt(run, actor)), noTools: 'builtin', tools: tools.map(tool => tool.name), customTools: tools,
-      sessionManager, settingsManager: SettingsManager.inMemory({ compaction: { enabled: false }, retry: { enabled: false, provider: { maxRetries: 0 } } }),
+      sessionManager, settingsManager: SettingsManager.inMemory({ compaction: { enabled: false }, retry: { enabled: false, provider: { maxRetries: 0 } }, cacheWarming: 'off' }),
     });
     peer = { actor, session, turns: 0 };
-    if (session.thinkingLevel !== 'high' || session.getActiveToolNames().sort().join(',') !== tools.map(tool => tool.name).sort().join(',')) {
-      session.dispose(); throw new RuntimeError('session_invalid', 'Session tool allowlist or High reasoning could not be established.');
+    // Pi 1.7's cache warmer re-sends requests through its own transport, outside the budget gate.
+    if (session.settingsManager.getCacheWarmingMode() !== 'off' || session.thinkingLevel !== 'high' || session.getActiveToolNames().sort().join(',') !== tools.map(tool => tool.name).sort().join(',')) {
+      session.dispose(); throw new RuntimeError('session_invalid', 'Session tool allowlist, High reasoning or disabled cache warming could not be established.');
     }
     attachTransport(peer, run, models, model, signal);
     session.subscribe(event => {
@@ -216,7 +217,7 @@ export function createPiRuntime(options: RuntimeOptions, dependencies: PiRuntime
       }
     });
     store.startAgent(actor, sessionManager.getSessionId());
-    store.appendEvent(run.id, actor.agentId, 'session_verified', { sessionId: sessionManager.getSessionId(), provider: model.provider, model: model.id, thinking: session.thinkingLevel, tools: session.getActiveToolNames() });
+    store.appendEvent(run.id, actor.agentId, 'session_verified', { sessionId: sessionManager.getSessionId(), provider: model.provider, model: model.id, thinking: session.thinkingLevel, tools: session.getActiveToolNames(), cacheWarming: session.settingsManager.getCacheWarmingMode() });
     return peer;
   }
 

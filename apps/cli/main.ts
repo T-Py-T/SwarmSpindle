@@ -16,7 +16,7 @@ const help = `SwarmSpindle
   bun run swarm review SWARM_ID (--pass|--fail) CHECK EVIDENCE [(--pass|--fail) CHECK EVIDENCE ...]
   bun run swarm doctor
 
-Models: opus48 = Opus 4.8 High; gpt55 = GPT-5.5 High.
+Models: opus48 = Opus 4.8 High; gpt61 = GPT-6.1 Sol High.
 Budget: one shared USD-equivalent cap, e.g. 50.
 Working target: optional smaller verified-usage stop threshold; in-flight requests may finish above it within the hard cap.
 Prompt: Markdown containing "Final output: file.ext" and "## Definition of Done".
@@ -75,7 +75,7 @@ try {
     try {
       const isolation = await sandbox.check(); console.log(JSON.stringify({ sandbox:isolation },null,2));
       let ready = isolation.ready;
-      for (const alias of ['opus48','gpt55']) {
+      for (const alias of ['opus48','gpt61']) {
         const spec = parseSwarmSpec({title:'Readiness check',task:'Check authentication without generation.',definitionOfDone:'Report exact model availability without inference.',finalOutput:'check.txt',agentCount:1,model:parseModel(alias),budgetMicros:50_000_000});
         const candidate: SwarmRecord = { id:'preflight-only',spec,status:'queued',createdAt:Date.now(),startedAt:null,endedAt:null,reason:null,workerId:null,agents:[],budget:{capMicros:spec.budgetMicros,settledMicros:0,reservedMicros:0,uncertainMicros:0,availableMicros:spec.budgetMicros} };
         const result = await runtime.preflight(candidate); console.log(JSON.stringify(result,null,2)); ready &&= result.ready;

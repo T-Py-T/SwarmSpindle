@@ -1,16 +1,17 @@
 import { afterEach, expect, test } from 'bun:test';
 import { openSwarmStore, parseSwarmSpec, type SwarmStore } from '@simpleswarm/swarm';
-import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
+import type { ExtensionToolContext } from '@earendil-works/pi-coding-agent';
 import type { Sandbox, SandboxResult } from '@simpleswarm/sandbox';
 import { createSwarmTools, type AgentCompletion } from '../modules/runtime/tools.ts';
 import { budgetAwareness } from '../modules/runtime/budget-awareness.ts';
 
 const unused = (): never => { throw new Error('Swarm tools must not use Pi extension context'); };
-const noExtensionContext: ExtensionContext = {
+const noExtensionContext: ExtensionToolContext = {
   get ui() { return unused(); }, mode: 'rpc', hasUI: false, cwd: '/unavailable',
   get sessionManager() { return unused(); }, get modelRegistry() { return unused(); },
   model: undefined, scopedModels: [], signal: undefined, isIdle: unused, isProjectTrusted: unused, abort: unused,
   hasPendingMessages: unused, shutdown: unused, getContextUsage: unused, compact: unused, getSystemPrompt: unused,
+  get tools() { return unused(); }, executeTool: unused,
 };
 const opened: SwarmStore[] = [];
 afterEach(() => { for (const store of opened.splice(0)) store.close(); });

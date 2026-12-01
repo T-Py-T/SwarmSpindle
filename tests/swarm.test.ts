@@ -43,7 +43,8 @@ describe('specification and durable lifecycle', () => {
   });
   test('retains exact challenge configuration and rejects missing done criteria', () => {
     const parsed = spec(); expect(parsed.agentCount).toBe(30); expect(parsed.model).toEqual({ provider: 'anthropic', id: 'claude-opus-4-8', thinking: 'high' }); expect(parsed.budgetMicros).toBe(50_000_000);
-    expect(spec({ model: { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' } }).model.id).toBe('gpt-5.5');
+    expect(spec({ model: { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' } }).model.id).toBe('gpt-6.1-sol');
+    errorCode(() => spec({ model: { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' } }), 'invalid_spec');
     errorCode(() => spec({ definitionOfDone: undefined }), 'invalid_spec');
     for (const finalOutput of [undefined, '', '../pelican.svg', '/tmp/pelican.svg']) errorCode(() => spec({ finalOutput }), 'invalid_spec');
     errorCode(() => spec({ model: { provider:'anthropic',id:'some-other-model',thinking:'high' } }), 'invalid_spec');
@@ -71,6 +72,17 @@ describe('specification and durable lifecycle', () => {
   test('rejects invalid stored state on the public read boundary', () => {
     const f = fixture(); const database = new Database(f.path); database.query('UPDATE swarms SET body = ? WHERE id = ?').run('{"version":1}', f.swarm.id); database.close();
     errorCode(() => f.store.getSwarm(f.swarm.id), 'corrupt_state');
+  });
+  // Source: Pi upgrade plan. Runs saved before gpt-5.5 was retired must keep loading, though new launches refuse it.
+  test('a run saved with the retired gpt-5.5 binding still loads and lists', () => {
+    const f = fixture();
+    const saved = f.store.createSwarm(spec({ agentCount: 1, model: { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' } }));
+    const database = new Database(f.path);
+    const row = database.query<{ body: string }, [string]>('SELECT body FROM swarms WHERE id = ?').get(saved.id)!;
+    database.query('UPDATE swarms SET body = ? WHERE id = ?').run(row.body.replaceAll('"gpt-6.1-sol"', '"gpt-5.5"'), saved.id); database.close();
+    const reopened = openSwarmStore(f.path); stores.push(reopened);
+    expect(reopened.getSwarm(saved.id).spec.model).toEqual({ provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' });
+    expect(reopened.listSwarms().some(run => run.id === saved.id)).toBe(true);
   });
   test('seeds operator files only while queued and prevents duplicate worker claims', () => {
     const f = fixture(); const queued = f.store.createSwarm(spec({ agentCount: 1 }));

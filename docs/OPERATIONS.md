@@ -49,7 +49,7 @@ This guide describes the current implementation. Installation checks, determinis
 
 ## Authenticate native Pi
 
-The application pins the Pi package family to version 0.84.1. It uses Pi’s native model catalog and credentials. It disables model overlays and personal extension, skill, prompt, theme, and AGENTS-file discovery for swarm sessions.
+The application pins the Pi package family to version 1.7.0. It uses Pi’s native model catalog and credentials. It disables model overlays and personal extension, skill, prompt, theme, and AGENTS-file discovery for swarm sessions.
 
 1. Start the repository’s installed Pi CLI:
 
@@ -74,7 +74,7 @@ Claude Code and Cursor authentication are separate from this application’s Pi 
 
 The runtime labels OAuth authentication `subscription-usd-equivalent`, and API-key authentication `metered-usd`. This is a transport classification, not a guarantee about your provider invoice.
 
-Pi 0.84.1’s provider documentation says Claude Pro/Max usage from third-party harnesses uses separately billed extra usage. Codex subscription usage is tracked here using API-equivalent rates rather than a personal API invoice. Inspect the provider’s actual account settings before treating either login as included usage. See [Pi provider documentation](https://github.com/earendil-works/pi/blob/v0.84.1/packages/coding-agent/docs/providers.md) and [the frozen pricing analysis](research/pricing.md).
+Pi 1.7.0’s provider documentation says Claude Pro/Max usage from third-party harnesses uses separately billed extra usage. Codex subscription usage is tracked here using API-equivalent rates rather than a personal API invoice. Inspect the provider’s actual account settings before treating either login as included usage. See [Pi provider documentation](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/providers.md) and [the frozen pricing analysis](research/pricing.md).
 
 ## Start the web service and worker independently
 
@@ -114,19 +114,19 @@ bun run swarm 2 opus48 6 ./task.md --working-target 0.25
 
 This queues a real model task. A running worker begins it automatically. Without a worker, it stays queued. The budget is shared across the swarm and accepts positive dollars with at most two decimal places.
 
-The optional `--working-target USD` must be positive and no larger than the hard ceiling. It stops new model requests once shared verified spending reaches the target; requests already in flight can finish above it. Omit the flag for a task governed only by its hard ceiling. The dashboard starts with two agents, a $0.25 target and $6 ceiling. For Codex, use at least $16.26 of admission capacity.
+The optional `--working-target USD` must be positive and no larger than the hard ceiling. It stops new model requests once shared verified spending reaches the target; requests already in flight can finish above it. Omit the flag for a task governed only by its hard ceiling. The dashboard starts with two agents, a $0.25 target and $6 ceiling. For GPT-6.1 Sol, use at least $7.17 of admission capacity.
 
 To provide selected local references:
 
 ```sh
-bun run swarm 2 gpt55 17 ./task.md --seed-dir ./seed-root --working-target 0.25
+bun run swarm 2 gpt61 8 ./task.md --seed-dir ./seed-root --working-target 0.25
 ```
 
 The seed directory is imported recursively before the swarm becomes visible to workers. Paths stay relative to that directory. If the prompt expects `reference/example.png`, place the file at `seed-root/reference/example.png`. Import accepts ordinary files and directories, rejects links and special files, and limits each file to 10 MiB and the import to 48 MiB, with at most 1,000 files and 4,096 directory entries.
 
 Agent commands cannot fetch missing references from the network. Prepare references before launch. Operator file seeding after a run starts is rejected. The dashboard can send operator messages to active threads; a message does not bypass file ownership or the spending cap.
 
-For the requested demo acceptance, run the pelican first with `30 opus48 50`, verify its final artifact, then run the canvas with `30 gpt55 50` and original reference material. The bundled prompt files are independent reconstructions. A submitted run or a successful readiness check is not completed acceptance.
+For the requested demo acceptance, run the pelican first with `30 opus48 50`, verify its final artifact, then run the canvas with `30 gpt61 50` and original reference material. The bundled prompt files are independent reconstructions. A submitted run or a successful readiness check is not completed acceptance.
 
 ## Follow progress and stop work
 
@@ -198,7 +198,7 @@ Task prompts, conversations, session files, and references may contain private i
 | Accepted CLI aliases | Native provider | Exact model | Thinking |
 | --- | --- | --- | --- |
 | `opus48`, `opus-4.8`, `anthropic/claude-opus-4-8`, `claude-opus-4-8` | `anthropic` | `claude-opus-4-8` | `high` |
-| `gpt55`, `gpt-5.5`, `openai-codex/gpt-5.5` | `openai-codex` | `gpt-5.5` | `high` |
+| `gpt61`, `gpt-6.1-sol`, `openai-codex/gpt-6.1-sol` | `openai-codex` | `gpt-6.1-sol` | `high` |
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -213,11 +213,11 @@ Ports must be integers from 1024 through 65535. Keep the sandbox directory under
 
 Current spec defaults are 100 turns per agent, a one-hour run deadline, a 120-second idle timeout, and 16,000 requested output tokens. The spec accepts 1–100 agents. The CLI deliberately supports only the audited exact models and High reasoning.
 
-The current tariff reserves $5 plus $0.000025 per requested Opus output token, or $5.40 at the default. Codex reserves $16.26 per attempt because its transport does not transmit the requested output ceiling. Under an untouched $50 cap, at most nine default Opus reservations or three Codex reservations fit at once. Actual settlements can release the unused portion. Unknown usage cannot release liability. Prices are frozen in [runtime pricing](../modules/runtime/pricing.ts); changes require a new audit.
+The current tariff reserves $5 plus $0.000025 per requested Opus output token, or $5.40 at the default. GPT-6.1 Sol reserves $7.17 per attempt: its full 1,050,000-token input envelope at the long-context 30-minute cache-write rate plus 128,000 output tokens. Pi 1.7 sends the requested output ceiling, but the reservation does not rely on the service honoring it. Under an untouched $50 cap, at most nine default Opus reservations or six GPT-6.1 Sol reservations fit at once. OpenAI retired `gpt-5.5` from Codex; `gpt55` is refused rather than substituted, and runs saved with it still load but fail preflight. Actual settlements can release the unused portion. Unknown usage cannot release liability. Prices are frozen in [runtime pricing](../modules/runtime/pricing.ts); changes require a new audit.
 
 ## Budget-awareness experiment
 
-`bun tooling/budget-probe.ts plan opus48` prints the two-peer configuration without model requests. `launch opus48 NEW_DIRECTORY` starts it with a $0.25 target, $6 hard ceiling, 4,096 requested output tokens, eight turns per peer and two minutes of runtime. The equivalent `gpt55` probe has a $17 hard ceiling. Both require an online worker running the updated code.
+`bun tooling/budget-probe.ts plan opus48` prints the two-peer configuration without model requests. `launch opus48 NEW_DIRECTORY` starts it with a $0.25 target, $6 hard ceiling, 4,096 requested output tokens, eight turns per peer and two minutes of runtime. The equivalent `gpt61` probe has an $8 hard ceiling, one GPT-6.1 Sol reservation rounded up. Both require an online worker running the updated code.
 
 Each peer cites immutable `budget_observed` trace records in its board messages. The grader requires two distinct observations with changing verified balances per peer, correctly copied values and sensible actions, explicit successful finishes, and a canonical report. It reports whether the observed balances approached or reached the target separately from its general pass result. It cannot assess the quality of the agents' free-text reasoning.
 

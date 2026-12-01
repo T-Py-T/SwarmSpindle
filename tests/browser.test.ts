@@ -713,7 +713,7 @@ browserTests('actual dashboard in installed Microsoft Edge', () => {
     await page.getByRole('button', { name: '+ NEW SWARM', exact: true }).click();
     const launch = page.locator('#launch');
     await launch.getByLabel('Title', { exact: true }).fill('Launched through the dashboard');
-    await launch.getByLabel('Model', { exact: true }).selectOption('gpt55');
+    await launch.getByLabel('Model', { exact: true }).selectOption('gpt61');
     await launch.getByLabel('Agents', { exact: true }).fill('30');
     await launch.getByLabel('Shared USD-equivalent cap', { exact: true }).fill('50');
     await launch.getByLabel('Working target (USD-equivalent, optional)', { exact: true }).fill('');
@@ -736,7 +736,7 @@ browserTests('actual dashboard in installed Microsoft Edge', () => {
     await browserExpect(page.locator('#notice')).toContainText('Swarm queued.');
     const runs = fixture.store.listSwarms();
     expect(runs).toHaveLength(1);
-    expect(runs[0]).toMatchObject({ status: 'queued', spec: { agentCount: 30, budgetMicros: 50_000_000, model: { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' }, finalOutput: 'hero.html' } });
+    expect(runs[0]).toMatchObject({ status: 'queued', spec: { agentCount: 30, budgetMicros: 50_000_000, model: { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' }, finalOutput: 'hero.html' } });
     expect(Object.hasOwn(runs[0]!.spec, 'workingTargetMicros')).toBe(false);
   }, 30000);
 

@@ -143,7 +143,7 @@ test('canvas follows the exact finished first attempt without changing its faile
   const child = launch(f.data, ['canvas', join(f.root, 'canvas'), seed]); children.push(child);
   await until(async () => f.store.listSwarms().length === 2 && await Bun.file(join(f.root, 'canvas', 'launch.json')).exists(), 3000);
   const canvas = f.store.listSwarms().find(run => run.id !== prior.id)!;
-  expect(canvas.spec.model).toEqual({ provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' });
+  expect(canvas.spec.model).toEqual({ provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' });
   expect(canvas.agents).toHaveLength(30); expect(canvas.spec.budgetMicros).toBe(50_000_000);
   const intent = JSON.parse(await readFile(join(f.root, 'canvas', 'intent.json'), 'utf8'));
   expect(intent.precedingAttempt).toEqual({ swarmId: prior.id, status: 'budget_exhausted', acceptanceAssessedByRunner: false });

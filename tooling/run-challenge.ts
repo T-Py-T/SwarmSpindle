@@ -24,7 +24,7 @@ try {
   let precedingAttempt: { swarmId: string; status: string; acceptanceAssessedByRunner: false } | undefined;
   const promptPath = kind === 'pelican' ? 'prompts/demo/USER_PROMPT_PELICAN.md' : 'prompts/demo/USER_PROMPT_CANVAS_FROM_VIDEO.md';
   const prompt = parsePrompt(await Bun.file(promptPath).text());
-  const model = parseModel(kind === 'pelican' ? 'opus48' : 'gpt55');
+  const model = parseModel(kind === 'pelican' ? 'opus48' : 'gpt61');
   if (!store.listWorkers().some(worker => worker.status === 'online' && Date.now() - worker.heartbeatAt < 5000)) {
     throw new Error('Start the live worker before queuing acceptance.');
   }
@@ -50,7 +50,7 @@ try {
     throw new Error('A matching challenge already exists. Inspect its original ledger; this runner never creates a replacement budget.');
   }
   await writeFile(`${directory}/intent.json`, JSON.stringify(intent, null, 2), { flag: 'wx', mode: 0o600 });
-  const run = store.createSwarm(parseSwarmSpec({ ...prompt, title: kind === 'pelican' ? 'Pelican · 30 Opus 4.8 High' : 'Canvas · 30 GPT-5.5 High', agentCount: 30, model, budgetMicros: 50_000_000, maxOutputTokens: 16000 }), seeds);
+  const run = store.createSwarm(parseSwarmSpec({ ...prompt, title: kind === 'pelican' ? 'Pelican · 30 Opus 4.8 High' : 'Canvas · 30 GPT-6.1 Sol High', agentCount: 30, model, budgetMicros: 50_000_000, maxOutputTokens: 16000 }), seeds);
   await writeFile(claimPath, JSON.stringify({ ...intent, swarmId: run.id, specSha256: fingerprint(run.spec) }, null, 2), { mode: 0o600 });
   await writeFile(`${directory}/launch.json`, JSON.stringify({ swarmId: run.id, dashboard: `http://127.0.0.1:${config.port}/?swarm=${run.id}`, spec: run.spec }, null, 2), { flag: 'wx', mode: 0o600 });
   console.log(JSON.stringify({ kind, swarmId: run.id, status: 'queued', agents: 30, model, cap: 50 }));

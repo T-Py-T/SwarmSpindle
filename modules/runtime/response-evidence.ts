@@ -234,6 +234,9 @@ export class ResponseEvidence {
     const details = usage.input_tokens_details === undefined || usage.input_tokens_details === null ? {} : record(usage.input_tokens_details);
     const totalInput = count(usage.input_tokens); const cached = optionalCount(details.cached_tokens); const written = optionalCount(details.cache_write_tokens);
     if (cached + written > totalInput) throw new RuntimeError('usage_invalid', 'Cache counts exceed total input.');
+    const writeDetails = details.cache_write_tokens_details === undefined || details.cache_write_tokens_details === null ? {} : record(details.cache_write_tokens_details);
+    // The tariff prices 30-minute writes only; 12-hour retention bills at twice that rate and Pi never asks for it.
+    if (optionalCount(writeDetails.ttl_12h_tokens) > 0) throw new RuntimeError('usage_invalid', 'Provider reported 12-hour cache writes, which this tariff does not price.');
     this.usage = { input: totalInput - cached - written, output: count(usage.output_tokens), cacheRead: cached, cacheWrite: written };
     this.sawFinalUsage = true; this.terminal = true;
   }

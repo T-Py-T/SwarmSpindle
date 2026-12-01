@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { microdollars, timestamp, specSchema } from './spec.ts';
+import { microdollars, timestamp, storedSpecSchema } from './spec.ts';
 import { SwarmError, type BudgetSnapshot } from './contracts.ts';
 
 export const usageSchema = z.object({ input: microdollars, output: microdollars, cacheRead: microdollars, cacheWrite: microdollars }).strict();
@@ -12,7 +12,7 @@ const fileSchema = z.object({ path: z.string(), revision: z.number().int().posit
 export const reservationSchema = z.object({ id: z.string(), swarmId: z.string(), agentId: z.string(), ceilingMicros: microdollars, status: z.enum(['reserved','settled','uncertain']), actualMicros: microdollars.nullable(), createdAt: timestamp, pricingEvidence: z.string().min(1), usage: usageSchema.nullable() }).strict();
 export const workerSchema = z.object({ id: z.string().min(1), pid: z.number().int().positive(), startedAt: timestamp, heartbeatAt: timestamp, status: z.enum(['online','offline']) }).strict();
 export const stateSchema = z.object({
-  version: z.literal(1), id: z.string(), spec: specSchema,
+  version: z.literal(1), id: z.string(), spec: storedSpecSchema,
   status: z.enum(['queued','running','stopping','completed','bailed','failed','cancelled','budget_exhausted','interrupted']),
   createdAt: timestamp, startedAt: timestamp.nullable(), endedAt: timestamp.nullable(), reason: z.string().nullable(), workerId: z.string().nullable(),
   agents: z.array(agentSchema),

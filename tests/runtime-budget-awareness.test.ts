@@ -3,7 +3,7 @@ import { parseSwarmSpec, type Actor, type BudgetSnapshot, type ModelBinding, typ
 import { budgetAwareness } from '../modules/runtime/budget-awareness.ts';
 
 const opus: ModelBinding = { provider: 'anthropic', id: 'claude-opus-4-8', thinking: 'high' };
-const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-5.5', thinking: 'high' };
+const codex: ModelBinding = { provider: 'openai-codex', id: 'gpt-6.1-sol', thinking: 'high' };
 
 function fixture(balances: Partial<Omit<BudgetSnapshot, 'availableMicros'>> = {}, workingTargetMicros?: number, model = opus): { run: SwarmRecord; actor: Actor } {
   const { capMicros, settledMicros, reservedMicros, uncertainMicros } = { capMicros: 50_000_000, settledMicros: 0, reservedMicros: 0, uncertainMicros: 0, ...balances };
@@ -161,8 +161,8 @@ describe('agent budget awareness', () => {
     const left = fixture({}, undefined, opus); const right = fixture({}, undefined, codex);
     expect(budgetAwareness(left.run, left.actor)).toMatchObject({ nextRequestCeilingMicros: 5_400_000, requestsAdmissibleNow: 9 });
     const awareness = budgetAwareness(right.run, right.actor);
-    expect(awareness).toMatchObject({ nextRequestCeilingMicros: 16_260_000, requestsAdmissibleNow: 3 });
-    expect(awareness.dollars.nextRequestCeiling).toBe('16.260000');
+    expect(awareness).toMatchObject({ nextRequestCeilingMicros: 7_170_000, requestsAdmissibleNow: 6 });
+    expect(awareness.dollars.nextRequestCeiling).toBe('7.170000');
     expect(awareness.guidance).toContain('not a forecast or a guarantee');
     expect(awareness.guidance).toContain('Other peers can change this snapshot');
     expect(JSON.stringify(awareness).length).toBeLessThan(2500);

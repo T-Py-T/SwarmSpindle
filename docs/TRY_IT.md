@@ -74,7 +74,7 @@ The working target stops new model requests once settled usage reaches it. It do
 
 The runtime enforces the ceiling before each model request by reserving its conservative maximum cost. A successful response settles to verified usage. An unresolved response retains its reservation and closes admission to further requests in that swarm. Agents cannot spend past the admission guard by ignoring the tool.
 
-Reservations can be much larger than a short response’s eventual cost. At the current defaults, an Opus attempt reserves $5.40 and a Codex attempt $16.26. That affects which experiments can start and how many requests can run together. [Pricing and reservation details](research/pricing.md)
+Reservations can be much larger than a short response’s eventual cost. At the current defaults, an Opus attempt reserves $5.40 and a GPT-6.1 Sol attempt $7.17. That affects which experiments can start and how many requests can run together. [Pricing and reservation details](research/pricing.md)
 
 Codex subscription costs here are USD-equivalent usage, not a personal API invoice. Pi documents Anthropic subscription access through third-party harnesses as separately billed extra usage. Check [authentication and billing](OPERATIONS.md#interpret-authentication-billing-correctly) before your first paid experiment.
 

@@ -410,7 +410,7 @@ $('new-swarm').onclick=()=>$<HTMLDialogElement>('launch').showModal();$('close-l
 $('launch-form').addEventListener('submit',event=>{event.preventDefault();void launch().catch(error=>{$('launch-error').textContent=message(error);});});
 async function launch(): Promise<void> {
   const form=$<HTMLFormElement>('launch-form');const data=new FormData(form);const opus=data.get('model')==='opus48';
-  const result=await api<SwarmRecord>('/api/swarms',{title:data.get('title'),task:data.get('task'),definitionOfDone:data.get('definitionOfDone'),finalOutput:data.get('finalOutput'),agentCount:Number(data.get('agentCount')),budgetMicros:Math.round(Number(data.get('budget'))*1_000_000),...(String(data.get('workingTarget') ?? '').trim() ? {workingTargetMicros:Math.round(Number(data.get('workingTarget'))*1_000_000)} : {}),model:{provider:opus?'anthropic':'openai-codex',id:opus?'claude-opus-4-8':'gpt-5.5',thinking:'high'}});
+  const result=await api<SwarmRecord>('/api/swarms',{title:data.get('title'),task:data.get('task'),definitionOfDone:data.get('definitionOfDone'),finalOutput:data.get('finalOutput'),agentCount:Number(data.get('agentCount')),budgetMicros:Math.round(Number(data.get('budget'))*1_000_000),...(String(data.get('workingTarget') ?? '').trim() ? {workingTargetMicros:Math.round(Number(data.get('workingTarget'))*1_000_000)} : {}),model:{provider:opus?'anthropic':'openai-codex',id:opus?'claude-opus-4-8':'gpt-6.1-sol',thinking:'high'}});
   $<HTMLDialogElement>('launch').close();form.reset();$('launch-error').textContent='';await selectRun(result.id);notice('Swarm queued. An online worker will verify model access and isolation before execution.');
 }
 $('message-form').addEventListener('submit',event=>{event.preventDefault();void (async()=>{
