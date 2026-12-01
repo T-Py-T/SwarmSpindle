@@ -1,10 +1,11 @@
+import { join } from 'node:path';
 import { openSwarmStore } from '@simpleswarm/swarm';
 import { ensureDataDirectory, readConfig } from '../shared/config.ts';
 import { createWebServers } from './server.ts';
 
 const config = readConfig();
 ensureDataDirectory(config);
-const bundle = await Bun.build({ entrypoints: [new URL('./app.ts', import.meta.url).pathname], target: 'browser', minify: true });
+const bundle = await Bun.build({ entrypoints: [join(import.meta.dir, 'app.ts')], target: 'browser', minify: true });
 if (!bundle.success || !bundle.outputs[0]) throw new Error(`Dashboard build failed: ${bundle.logs.join('\n')}`);
 const store = openSwarmStore(config.databasePath);
 const servers = createWebServers({ store, port: config.port, previewPort: config.previewPort,

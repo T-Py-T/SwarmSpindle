@@ -11,7 +11,7 @@ const roots: string[]=[];
 const prompt = '# Pelican mission\n\nFinal output: pelican.svg\n\nDraw a pelican.\n\n## Definition of Done\n\nA valid self-contained SVG depicts a pelican riding a bicycle.';
 async function fixture() { const path=await mkdtemp(join(tmpdir(),'swarm-cli-'));roots.push(path);await writeFile(join(path,'prompt.md'),prompt);return path; }
 async function cli(root: string,...args:string[]) {
-  const child=Bun.spawn([process.execPath,'run',new URL('../apps/cli/main.ts',import.meta.url).pathname,...args],{env:{...process.env,SWARM_DATA_DIR:join(root,'data')},stdout:'pipe',stderr:'pipe'});
+  const child=Bun.spawn([process.execPath,'run',join(import.meta.dir,'../apps/cli/main.ts'),...args],{env:{...process.env,SWARM_DATA_DIR:join(root,'data')},stdout:'pipe',stderr:'pipe'});
   const [stdout,stderr,code]=await Promise.all([new Response(child.stdout).text(),new Response(child.stderr).text(),child.exited]);return {stdout,stderr,code};
 }
 afterEach(async()=>{for(const root of roots.splice(0))await rm(root,{recursive:true,force:true});});

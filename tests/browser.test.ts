@@ -140,7 +140,7 @@ browserTests('actual dashboard in installed Microsoft Edge', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     expect(await content.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await mkdir(new URL('../.artifacts/browser/', import.meta.url), { recursive: true });
-    await page.screenshot({ path: new URL('../.artifacts/browser/diagnostics-phone.png', import.meta.url).pathname });
+    await page.screenshot({ path: join(import.meta.dir, '../.artifacts/browser/diagnostics-phone.png') });
   }, 15000);
 
   test('shows persisted failed artifact evidence separately from execution on desktop and phone', async () => {

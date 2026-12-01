@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { openSwarmStore, parseSwarmSpec, type FileChange, type SwarmRecord, type SwarmSpec, type SwarmStore, type TraceEvent } from '@simpleswarm/swarm';
 import { readConfig } from '../apps/shared/config.ts';
 import { parsePrompt } from '../apps/shared/prompt.ts';
@@ -77,7 +77,7 @@ async function waitForTerminal(store: SwarmStore, run: SwarmRecord): Promise<Swa
 }
 
 async function child(args: string[]): Promise<number> {
-  const process = Bun.spawn([Bun.which('bun') ?? 'bun', ...args], { cwd: new URL('..', import.meta.url).pathname, stdout: 'inherit', stderr: 'inherit' });
+  const process = Bun.spawn([Bun.which('bun') ?? 'bun', ...args], { cwd: join(import.meta.dir, '..'), stdout: 'inherit', stderr: 'inherit' });
   return process.exited;
 }
 
