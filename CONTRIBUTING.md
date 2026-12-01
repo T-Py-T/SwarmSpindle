@@ -21,7 +21,8 @@ boundaries, reproducible checks, and evidence for claimed behavior.
 
 ## Local setup and validation
 
-Install the locked dependencies:
+Use Bun 1.4.2, the version CI pins in `.github/workflows/ci.yml`. Install the
+locked dependencies:
 
 ```bash
 bun install --frozen-lockfile
@@ -32,8 +33,11 @@ Run the ordinary checks from the repository root:
 ```bash
 bun run typecheck
 bun run build
+bun audit --audit-level=high
 bun test
 ```
+
+`scripts/ci-local.sh` runs the same gate CI runs.
 
 If you change the sandbox adapter or container behavior, also run the real
 container checks with a ready rootless Podman engine and built image:

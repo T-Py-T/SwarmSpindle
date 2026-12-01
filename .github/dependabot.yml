@@ -15,40 +15,14 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: npm
+  # One root entry covers the whole Bun workspace and its single bun.lock.
+  - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
-      npm-dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: npm
-    directory: /modules/runtime
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      npm-dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: npm
-    directory: /modules/sandbox
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      npm-dependencies:
-        patterns:
-          - "*"
-  - package-ecosystem: npm
-    directory: /modules/swarm
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    groups:
-      npm-dependencies:
+      bun-dependencies:
         patterns:
           - "*"
 
