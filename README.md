@@ -35,7 +35,7 @@ A swarm can look busy and publish nothing, or spend real money on chatter. Swarm
 
 ## Honest demo
 
-**macOS is the only validated path.** The dashboard, CLI, and ordinary tests also start on Linux. The Podman steps and host-browser checks are written for one Mac, and the Linux path is unvalidated. Nothing here is a hosted demo, and this repository has no outside-user counts to report.
+**macOS is the only validated path.** The dashboard, CLI, and ordinary tests also start on Linux. The Podman steps and host-browser checks are written for one Mac, and the Linux path is unvalidated; see [best-effort Linux notes](docs/OPERATIONS.md#linux). Nothing here is a hosted demo, and this repository has no outside-user counts to report.
 
 Checked from a fresh clone on a Mac, without a swarm:
 
@@ -43,11 +43,12 @@ Checked from a fresh clone on a Mac, without a swarm:
 bun install --frozen-lockfile
 bun run typecheck
 bun run build
+bun audit --audit-level=high
 bun test
 bun tooling/budget-probe.ts plan opus48
 ```
 
-`typecheck` and `build` completed. `bun test` reported 272 pass, 36 skip, 0 fail. The skips are the installed-browser dashboard suite and the real rootless Podman suite. Skipped container tests are not evidence of containment. `budget-probe.ts plan` prints the two-peer Opus spec and `"paidRequests": false`. It does not send a model request.
+`typecheck` and `build` completed. `bun test` reported 272 pass, 36 skip, 0 fail across 308 tests in 23 files. `bun audit --audit-level=high` found no high or critical advisories. The skips are the installed-browser dashboard suite and the real rootless Podman suite. Skipped container tests are not evidence of containment. `budget-probe.ts plan` prints the two-peer Opus spec and `"paidRequests": false`. It does not send a model request.
 
 Not checked, and not claimed:
 

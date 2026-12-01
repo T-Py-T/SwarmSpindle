@@ -1,10 +1,6 @@
 # Notice
 
-> **Status:** attribution and legal-notice surface. This page is not an acceptance gate, scorecard, release declaration, or `READY` signal.
->
-> **Tip-cite bank:** base main `cc4ac26f` + this PR pending Steward. Resolve to `<8-char-merge-tip> PR#<number>` after merge. Provenance pointer only; never `READY`.
-
-SwarmSpindle is an independent research experiment exploring agent collaboration. This notice records attribution boundaries and third-party rights. It does not certify acceptance, rank outcomes, or turn documentation into readiness language.
+SwarmSpindle is an independent research experiment exploring agent collaboration. This notice records attribution boundaries and third-party rights.
 
 ## Independent research
 
@@ -22,4 +18,4 @@ The name **SwarmSpindle** was chosen after preliminary checks found no obvious s
 
 ## Honesty footer
 
-`NOTICE` ≠ `READY`. Attribution, non-affiliation language, and third-party disclaimers are informational only: they are not approval, release certification, or evidence that every path is implemented, tested, secure, or accepted. Do not treat this page as a scorecard or readiness decision.
+Attribution, non-affiliation language, and third-party disclaimers are informational only. They are not approval or evidence that any path is implemented, tested, secure, or accepted.

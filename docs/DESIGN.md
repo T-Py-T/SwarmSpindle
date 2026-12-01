@@ -1,9 +1,5 @@
 # Design overview
 
-> **Status:** active planning and decision record. This page is not an architecture rewrite, acceptance gate, scorecard, release declaration, or `READY` signal.
->
-> **Tip-cite:** pending — base `main` tip `c25e9d00`; resolve to `<8-char-merge-tip> PR#<number>` after merge. This is a provenance pointer only, not approval or release status, and never a `READY` claim.
-
 SwarmSpindle documents planning choices, held boundaries, and the evidence that informs them. This page summarizes *why* certain directions were chosen and what remains open. It does not restate module ownership, runtime contracts, or isolation mechanics — see the [architecture notes](ARCHITECTURE.md) for those boundaries.
 
 ## What this page is
@@ -16,7 +12,7 @@ SwarmSpindle documents planning choices, held boundaries, and the evidence that 
 
 - An architecture rewrite. Eng hold applies to `ARCHITECTURE.md`; do not expand or redo it from here.
 - A substitute for live-model receipts, artifact review, or accounting ledgers.
-- A score, winner, comparative bake-off, or `READY` claim.
+- A score, winner, or comparative bake-off.
 
 ## Design principles
 
@@ -43,7 +39,7 @@ These are the current design directions. Each links to the authoritative source;
 
 ## Held and open design questions
 
-These items remain active. A merged documentation PR or tip-cite does not resolve them.
+These items remain active. A merged documentation PR does not resolve them.
 
 - **Genuine challenge acceptance** — the two authorized 30-peer challenges did not satisfy their artifact criteria. See [open problems](OPEN_PROBLEMS.md) and [acceptance](validation/acceptance.md).
 - **Historical provider failures** — some requests retain uncertain liability without a trustworthy failure category. Later diagnostics improve observability; they do not identify earlier causes.
@@ -67,20 +63,6 @@ See the [roadmap](../ROADMAP.md) for prioritized next questions and the [require
 ## Honesty boundary
 
 - Documentation records planning intent, adopted directions, and links to evidence. It is not proof that every path is implemented, tested, secure, portable, or accepted.
-- Do not infer `READY` from this page, a tip-cite, a merged documentation PR, or a passing check outside its stated scope.
+- Do not infer acceptance from this page, a merged documentation PR, or a passing check outside its stated scope.
 - Do not publish a score, winner, or comparative bake-off authorization from this overview.
 - When new evidence changes a decision, update the authoritative receipt or artifact reference rather than converting an open item into a summary score.
-
-## Evidence and tip-cite protocol
-
-For ship handoffs, a tip-cite is a trace pointer in the form **at least eight hexadecimal characters of the base main tip plus the PR number**. The Steward resolves that pointer after merge to the new main tip. A tip-cite is provenance only: it is not approval and never implies `READY`.
-
-For Ship 184, the handoff starts from fetched main tip `c25e9d00`; the PR number is filled in only after GitHub assigns it:
-
-> Tip-cite bank: base main `c25e9d00` + PR #39. Steward resolves; no `READY` claim.
-
-Do not replace an unresolved item with a tip-cite. Keep the cite factual, resolvable, and separate from readiness language.
-
----
-
-> **Honesty footer:** This design overview is a planning and decision record for contributor context. It makes no release certification, acceptance, score, or `READY` claim.

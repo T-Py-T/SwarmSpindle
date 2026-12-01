@@ -1,9 +1,6 @@
 # Authors
 
-> **Status:** attribution surface. This page is not an acceptance gate, scorecard, release declaration, or `READY` signal.
->
-
-SwarmSpindle identifies who maintains the project and where to find contribution provenance. It does not rank participants, certify acceptance, or turn documentation into readiness language.
+SwarmSpindle identifies who maintains the project and where to find contribution provenance.
 
 ## Primary maintainer
 
@@ -15,4 +12,4 @@ Additional contributors appear in [git history](https://github.com/T-Py-T/SwarmS
 
 ## Honesty footer
 
-`AUTHORS` ≠ `READY`. Listing a maintainer or linking contribution history is attribution only: it is not approval, release certification, or evidence that every path is implemented, tested, secure, or accepted. Do not treat this page as a scorecard or readiness decision.
+Listing a maintainer or linking contribution history is attribution only. It is not approval or evidence that any path is implemented, tested, secure, or accepted.

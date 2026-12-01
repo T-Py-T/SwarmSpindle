@@ -1,9 +1,5 @@
 # Roadmap
 
-> **Status:** active, evidence-led plan. This page is not an acceptance gate, scorecard, release declaration, or `READY` signal.
->
-> **Tip-cite:** pending — base `main` tip `7df35b75`; resolve to `<8-char-merge-tip> PR#<number>` after merge. This is a provenance pointer only, not approval or release status, and never a `READY` claim.
-
 SwarmSpindle is an independent research experiment. The roadmap records the next questions and evidence needed; it does not turn implementation checks, provider responses, or agent completion claims into product acceptance.
 
 ## Current position
@@ -40,6 +36,6 @@ Treat project-name screening, repository administration, and third-party rights 
 ## Roadmap guardrails
 
 - Keep failed, stopped, partial, stale, and uncertain outcomes visible.
-- Do not publish a score, winner, comparative bake-off authorization, or `READY` claim from this page.
-- Do not infer `READY` from a tip-cite, a merged documentation PR, or a passing check outside its stated scope.
+- Do not publish a score, winner, or comparative bake-off authorization from this page.
+- Do not infer acceptance from a merged documentation PR or a passing check outside its stated scope.
 - Update this roadmap only when an authoritative receipt, artifact, or decision changes the stated position.

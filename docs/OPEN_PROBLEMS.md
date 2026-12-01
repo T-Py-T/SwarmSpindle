@@ -1,8 +1,8 @@
 # Open problems and held decisions
 
-**Status:** active inventory, reviewed against main tip `abef6bc6` on 2026-09-25. This page is a docs record, not an acceptance gate, scorecard, release declaration, or `READY` signal.
+**Status:** active inventory of unresolved experimental questions.
 
-SwarmSpindle has useful implementation and integration evidence, but several experimental questions remain open. A passing test at one seam does not turn an unresolved live-model or artifact question into a success. This page deliberately does not assign a score, a `READY` state, or comparative bake-off authority.
+SwarmSpindle has useful implementation and integration evidence, but several experimental questions remain open. A passing test at one seam does not turn an unresolved live-model or artifact question into a success. This page deliberately does not assign a score or comparative bake-off authority.
 
 ## Open items
 
@@ -43,18 +43,10 @@ The SwarmSpindle name received preliminary screening, not legal or trademark cle
 
 - Do not start a replacement challenge, spend additional paid budget, or release uncertain liability without a new explicit budget decision.
 - Do not weaken the original task, substitute a model, or treat synthetic/intercepted responses as genuine artifact acceptance.
-- Do not publish a score, `READY` claim, winner, or bake-off authorization from this inventory.
-- Do not infer `READY` from this page, a tip-cite, a merged documentation PR, or a passing check outside its stated scope.
+- Do not publish a score, winner, or bake-off authorization from this inventory.
+- Do not infer acceptance from this page, a merged documentation PR, or a passing check outside its stated scope.
 - Preserve the original run bodies, exports, traces, hashes, and accounting when investigating; historical outcomes are not reset by source or documentation changes.
 
-## Evidence and tip-cite protocol
+## Evidence
 
 Use the linked validation receipts for claims about runs, artifacts, tests, and accounting. Keep implementation evidence, live-provider evidence, and artifact acceptance separate. If new evidence changes an item, add the authoritative receipt or artifact reference rather than converting an unresolved item into a summary score.
-
-For ship handoffs, a tip-cite is a trace pointer in the form **at least eight hexadecimal characters of the base main tip plus the PR number**. The Steward resolves that pointer after merge to the new main tip. A tip-cite is provenance only: it is not approval and never implies `READY`.
-
-For Ship 136, the handoff starts from fetched main tip `abef6bc6`; the PR number is filled in only after GitHub assigns it:
-
-> Tip-cite bank: base main `abef6bc6` + PR #33. Steward resolves; no `READY` claim.
-
-Do not replace an unresolved item with a tip-cite. Keep the cite factual, resolvable, and separate from readiness language.

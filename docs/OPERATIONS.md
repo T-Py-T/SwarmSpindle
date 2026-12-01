@@ -218,6 +218,7 @@ Run the ordinary checks from the repository root:
 ```sh
 bun run typecheck
 bun run build
+bun audit --audit-level=high
 bun test
 ```
 
@@ -246,6 +247,37 @@ Architecture details are in [ARCHITECTURE.md](ARCHITECTURE.md). Image execution 
 
 
 Each swarm retains at most 100 MiB of cumulative historical file contents. Revisions count even after deletion; restoring a nonempty version adds retained bytes. A changeset that would exceed the limit is rejected atomically, while prior history, budget reconciliation, and terminal recording remain available. This is a file-content quota, not a total database-size guarantee.
+
+## Linux
+
+Linux is best effort. The project is developed and validated on one Mac. A Linux checkout can run the ordinary checks, but no one has validated Podman containment or the host-browser suite on Linux.
+
+Prerequisites: Bun 1.4.2. For the optional container checks, also a rootless Podman engine and the built sandbox image.
+
+Expected to pass on Linux, with no Podman or browser:
+
+```sh
+bun install --frozen-lockfile
+bun run typecheck
+bun run build
+bun audit --audit-level=high
+bun test
+```
+
+Known gaps compared with the Mac:
+
+- On macOS the sandbox defaults to the `podman-machine-default` connection. On Linux it uses Podman's default connection unless you export `SWARM_PODMAN_CONNECTION`.
+- The browser suite looks for Microsoft Edge at its standard macOS path, so `SIMPLESWARM_BROWSER_INTEGRATION=1 bun test tests/browser.test.ts` is not expected to run on Linux.
+- The `just sandbox-build` recipe passes a `--connection` flag; on Linux without a Podman machine, export `SWARM_PODMAN_CONNECTION` or run the `podman build` command in the justfile by hand.
+
+If a rootless Podman engine is ready, you may try the container checks. Treat the result as new evidence to record, not as parity with the Mac:
+
+```sh
+just sandbox-build
+SIMPLESWARM_SANDBOX_INTEGRATION=1 bun test tests/sandbox.integration.test.ts
+```
+
+GitHub Actions runs on Linux and covers typecheck, build, audit and the ordinary tests. It does not replace Mac and Podman validation, and a green run does not show that sandbox containment works. When Actions cannot run because of account billing, run the same commands locally with `scripts/ci-local.sh`.
 
 ## Existing installations
 
