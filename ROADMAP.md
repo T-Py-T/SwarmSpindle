@@ -19,7 +19,7 @@ Keep implementation checks, live-provider observations, artifact review, and acc
 
 ### 2. Improve task-specific acceptance
 
-Add or document a review path that can record a verdict against an exact artifact and task definition. Prefer executable or rendered checks suited to the task; an agent's completion claim, a generic judge, or a successful provider response is not sufficient by itself.
+`bun run swarm review` records a person's named checks and verdict against the exact artifact revision and definition of done (see [operations](docs/OPERATIONS.md#review-a-finished-runs-output)). It does not record who reviewed. Next, prefer executable or rendered checks suited to each task; an agent's completion claim, a generic judge, or a successful provider response is not sufficient by itself.
 
 ### 3. Keep provider and budget boundaries observable
 
