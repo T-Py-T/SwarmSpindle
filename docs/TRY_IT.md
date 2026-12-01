@@ -54,6 +54,16 @@ bun run swarm export SWARM_ID ./new-export-directory
 
 The export includes workspace files, conversations, budget records, and an ordered trace. The destination must be new. Reference files can be supplied at launch with `--seed-dir ./references`; see [operations](OPERATIONS.md).
 
+When the run has finished, open the tree under **FILES & CLAIMS** and check it against the definition of done. Then record your review; the command fingerprints the file and the criteria for you:
+
+```sh
+bun run swarm review SWARM_ID \
+  --pass "Renders offline" "tree.svg opens in a browser with networking off." \
+  --fail "Peer check recorded" "No thread records a peer review of the illustration."
+```
+
+The review passes only if every check passes, and it shows under **Artifact review** on the run page. It does not change the run's outcome. See [operations](OPERATIONS.md#review-a-finished-runs-output) for the limits.
+
 ## Give agents a budget they can act on
 
 This needs a **tool and a short operating routine**. The `budget` tool explains the shared working target, verified spending, requests still in flight, unresolved usage, and the reservation needed for the next request. It returns a decision such as ready, waiting for reservations, or working target reached, with guidance for acting on it.

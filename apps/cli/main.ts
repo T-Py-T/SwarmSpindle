@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
-import { openSwarmStore, parseSwarmSpec, normalizeWorkspacePath, type SwarmRecord } from '@simpleswarm/swarm';
+import { artifactBinding, openSwarmStore, parseSwarmSpec, normalizeWorkspacePath, type SwarmRecord } from '@simpleswarm/swarm';
 import { createPodmanSandbox } from '@simpleswarm/sandbox';
 import { createPiRuntime } from '@simpleswarm/runtime';
 import { ensureDataDirectory, readConfig } from '../shared/config.ts';
@@ -13,12 +13,16 @@ const help = `SwarmSpindle
   bun run swarm status [SWARM_ID]
   bun run swarm stop SWARM_ID
   bun run swarm export SWARM_ID NEW_DIRECTORY
+  bun run swarm review SWARM_ID (--pass|--fail) CHECK EVIDENCE [(--pass|--fail) CHECK EVIDENCE ...]
   bun run swarm doctor
 
 Models: opus48 = Opus 4.8 High; gpt55 = GPT-5.5 High.
 Budget: one shared USD-equivalent cap, e.g. 50.
 Working target: optional smaller verified-usage stop threshold; in-flight requests may finish above it within the hard cap.
 Prompt: Markdown containing "Final output: file.ext" and "## Definition of Done".
+Review: records your verdict on a finished run's final output. The command reads the
+  output's current revision and fingerprints it and the definition of done itself; the
+  review passes only when every check passes. It never changes the run's outcome.
 Run "bun run web" and "bun run worker" in separate terminals.
 Storage: SWARM_DATA_DIR (default ~/.local/share/simpleswarmsystem).
 `;
@@ -52,6 +56,19 @@ try {
     await writeFile(`${output}/receipt.json`, JSON.stringify(receipt,null,2), { flag:'wx',mode:0o600 });
     await writeFile(`${output}/trace.jsonl`, traces.map(event=>JSON.stringify(event)).join('\n')+'\n', {flag:'wx',mode:0o600});
     console.log(`Exported ${run.id} to ${output}. Treat session content and task files as private until reviewed.`);
+  } else if (command === 'review') {
+    const [swarmId, ...entries] = args.slice(1);
+    if (!swarmId || !entries.length || entries.length % 3 !== 0) throw new Error('Use review SWARM_ID (--pass|--fail) CHECK EVIDENCE, repeated once per check.');
+    const checks = [];
+    for (let index = 0; index < entries.length; index += 3) {
+      const [flag, name, evidence] = entries.slice(index, index + 3) as [string, string, string];
+      if (flag !== '--pass' && flag !== '--fail') throw new Error(`Expected --pass or --fail before each check, found "${flag}".`);
+      checks.push({ name, passed: flag === '--pass', evidence });
+    }
+    const run = store.getSwarm(swarmId);
+    const output = store.files(run.id).find(file => file.path === run.spec.finalOutput);
+    // The store re-reads the run inside its own transaction and refuses a binding that changed since this read.
+    console.log(JSON.stringify(store.recordArtifactAssessment(run.id, { ...artifactBinding(run.spec, output), checks }), null, 2));
   } else if (command === 'doctor') {
     const sandbox = createPodmanSandbox({ runtimeDirectory: config.sandboxDirectory });
     const runtime = createPiRuntime({ store, sandbox, sessionDirectory: config.sessionDirectory });

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Database } from 'bun:sqlite';
 import { openSwarmStore } from '@simpleswarm/swarm';
 import { parseDollars, parseModel, parsePrompt } from '../apps/shared/prompt.ts';
 
@@ -93,5 +95,66 @@ describe('operator launch contract',()=>{
     const destination=join(root,'result');expect((await cli(root,'export',launch.id,destination)).code).toBe(0);expect(await readFile(join(destination,'workspace/reference/sample.bin'))).toEqual(bytes);
     expect(JSON.parse(await readFile(join(destination,'receipt.json'),'utf8')).run.id).toBe(launch.id);expect((await readFile(join(destination,'trace.jsonl'),'utf8')).length).toBeGreaterThan(0);
     await writeFile(join(destination,'sentinel'),'preserve');expect((await cli(root,'export',launch.id,destination)).code).toBe(1);expect(await readFile(join(destination,'sentinel'),'utf8')).toBe('preserve');
+  });
+});
+
+// Plan SWAR-6 piece 3: a review command that fingerprints the final output and the definition of done itself.
+describe('operator review command',()=>{
+  const sha256=(value:string|Buffer)=>createHash('sha256').update(value).digest('hex');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg"><title>Pelican on a bicycle</title><circle cx="40" cy="80" r="12"/></svg>';
+  async function finishedRun(root:string,output:string|null){
+    const launch=JSON.parse((await cli(root,'1','opus48','50',join(root,'prompt.md'))).stdout);
+    const store=openSwarmStore(join(root,'data/swarm.sqlite'));
+    try {
+      if(output!==null)store.seedFiles(launch.id,[{path:'pelican.svg',baseRevision:0,contentBase64:Buffer.from(output).toString('base64')}]);
+      store.stopSwarm(launch.id,'Review fixture: cancelled before any model work');
+    } finally {store.close();}
+    return launch.id as string;
+  }
+  const storedReviews=(root:string)=>{const database=new Database(join(root,'data/swarm.sqlite'));try{return database.query('SELECT * FROM artifact_assessments').all();}finally{database.close();}};
+
+  test('records a passing review whose hashes come from the stored output bytes and shows it in status',async()=>{
+    const root=await fixture();const id=await finishedRun(root,svg);
+    const review=await cli(root,'review',id,'--pass','Valid SVG','Parsed and rendered the exact bytes.','--pass','Depicts a pelican riding a bicycle','Rendered at 400px; rider and wheels are visible.');
+    expect(review.stderr).toBe('');expect(review.code).toBe(0);
+    expect(JSON.parse(review.stdout)).toMatchObject({verdict:'passed',path:'pelican.svg',revision:1,sha256:sha256(svg),definitionOfDoneSha256:sha256('A valid self-contained SVG depicts a pelican riding a bicycle.')});
+    const run=JSON.parse((await cli(root,'status',id)).stdout);
+    expect(run.status).toBe('cancelled');
+    expect(run.artifactAssessment).toMatchObject({verdict:'passed',revision:1,sha256:sha256(svg),checks:[
+      {name:'Valid SVG',passed:true,evidence:'Parsed and rendered the exact bytes.'},
+      {name:'Depicts a pelican riding a bicycle',passed:true,evidence:'Rendered at 400px; rider and wheels are visible.'},
+    ]});
+  });
+
+  test('any failed check makes the review fail',async()=>{
+    const root=await fixture();const id=await finishedRun(root,svg);
+    const review=await cli(root,'review',id,'--pass','Valid SVG','Parsed the bytes.','--fail','Depicts a pelican riding a bicycle','No bicycle is drawn.');
+    expect(review.code).toBe(0);expect(JSON.parse(review.stdout).verdict).toBe('failed');
+    expect(JSON.parse((await cli(root,'status',id)).stdout).artifactAssessment.verdict).toBe('failed');
+  });
+
+  test('refuses an unfinished run and stores nothing',async()=>{
+    const root=await fixture();const launch=JSON.parse((await cli(root,'1','opus48','50',join(root,'prompt.md'))).stdout);
+    const review=await cli(root,'review',launch.id,'--pass','Valid SVG','Looked fine.');
+    expect(review.code).toBe(1);expect(review.stderr).toContain('Finish the run');
+    expect(storedReviews(root)).toEqual([]);
+  });
+
+  test('refuses a pass when the expected output is missing, but records a failed review of the missing file',async()=>{
+    const root=await fixture();const id=await finishedRun(root,null);
+    const pass=await cli(root,'review',id,'--pass','Valid SVG','Claimed to exist.');
+    expect(pass.code).toBe(1);expect(pass.stderr).toContain('missing expected output');
+    expect(storedReviews(root)).toEqual([]);
+    const fail=await cli(root,'review',id,'--fail','Output exists','pelican.svg was never published.');
+    expect(fail.code).toBe(0);expect(JSON.parse(fail.stdout)).toMatchObject({verdict:'failed',revision:0,sha256:null});
+  });
+
+  test('refuses malformed check arguments and stores nothing',async()=>{
+    const root=await fixture();const id=await finishedRun(root,svg);
+    for(const entries of [[],['--pass','Valid SVG'],['--maybe','Valid SVG','Evidence'],['--pass','Valid SVG',' '],['--pass','Same','One','--fail','same','Two']]){
+      const review=await cli(root,'review',id,...entries);
+      expect(review.code).toBe(1);expect(review.stderr.trim().length).toBeGreaterThan(0);
+    }
+    expect(storedReviews(root)).toEqual([]);
   });
 });

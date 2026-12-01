@@ -18,11 +18,23 @@ function validBindingShape(value: Pick<ArtifactAssessment, 'path' | 'revision' |
   return value.revision === 0 ? value.sha256 === null : value.sha256 !== null;
 }
 
-export function assessmentMatches(assessment: Pick<ArtifactAssessment, 'path' | 'revision' | 'sha256' | 'definitionOfDoneSha256'>, spec: SwarmSpec, file: WorkspaceFile | undefined): boolean {
-  return assessment.path === spec.finalOutput
-    && assessment.definitionOfDoneSha256 === sha256(spec.definitionOfDone)
-    && assessment.revision === (file?.revision ?? 0)
-    && assessment.sha256 === (file ? sha256(Buffer.from(file.contentBase64, 'base64')) : null);
+export type ArtifactBinding = Pick<ArtifactAssessment, 'path' | 'revision' | 'sha256' | 'definitionOfDoneSha256'>;
+
+/** The identity a review must name: the expected output's latest live revision (0 and null when missing) and the criteria text. */
+export function artifactBinding(spec: SwarmSpec, file: WorkspaceFile | undefined): ArtifactBinding {
+  return {
+    path: spec.finalOutput, revision: file?.revision ?? 0,
+    sha256: file ? sha256(Buffer.from(file.contentBase64, 'base64')) : null,
+    definitionOfDoneSha256: sha256(spec.definitionOfDone),
+  };
+}
+
+export function assessmentMatches(assessment: ArtifactBinding, spec: SwarmSpec, file: WorkspaceFile | undefined): boolean {
+  const current = artifactBinding(spec, file);
+  return assessment.path === current.path
+    && assessment.definitionOfDoneSha256 === current.definitionOfDoneSha256
+    && assessment.revision === current.revision
+    && assessment.sha256 === current.sha256;
 }
 
 export function createArtifactAssessment(input: unknown, spec: SwarmSpec, file: WorkspaceFile | undefined, createdAt: number): ArtifactAssessment {

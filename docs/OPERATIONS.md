@@ -155,6 +155,20 @@ To shut down the worker, press Ctrl+C in its terminal. It stops claiming work, a
 
 Agents can additionally be `stalled`, such as after a deadline or inactivity failure. An agent’s completion alone does not prove swarm completion or visual acceptance.
 
+## Review a finished run's output
+
+A run's outcome records what the runtime saw; it is not a review. Once a run has finished, check its final output against the definition of done, then record what you found:
+
+```sh
+bun run swarm review SWARM_ID \
+  --pass "Valid SVG" "Opened the exact file; it parses and renders." \
+  --fail "Depicts a pelican riding a bicycle" "The bicycle has no pedals or chain."
+```
+
+Give one `--pass` or `--fail` per check, each followed by its name and the evidence you saw. The command reads the current revision of the expected output and computes the SHA-256 of its bytes and of the definition of done itself. The review passes only when every check passes. It prints the stored review with its verdict, and the run page's **Artifact review** section shows it.
+
+The run must be finished; queued, running and stopping runs are refused. A missing output can be recorded as failed but never as passed. Check names must be unique, ignoring case, with at most 64 checks, 120 characters per name and 10,000 per evidence. A new review replaces the run's previous one. A review applies only to the revision and criteria it fingerprinted: if the output gains a revision or the definition of done changes, the dashboard and `status` stop showing it. Recording a review never changes the run's outcome or its budget records.
+
 ## Recover after a crash
 
 Restart the worker against the existing data directory. Completed records remain inspectable. Queued runs remain eligible for normal claims.
