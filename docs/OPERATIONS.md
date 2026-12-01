@@ -74,7 +74,7 @@ Claude Code and Cursor authentication are separate from this application’s Pi 
 
 The runtime labels OAuth authentication `subscription-usd-equivalent`, and API-key authentication `metered-usd`. This is a transport classification, not a guarantee about your provider invoice.
 
-Pi 1.7.0’s provider documentation says Claude Pro/Max usage from third-party harnesses uses separately billed extra usage. Codex subscription usage is tracked here using API-equivalent rates rather than a personal API invoice. Inspect the provider’s actual account settings before treating either login as included usage. See [Pi provider documentation](https://github.com/earendil-works/pi/blob/v1.7.0/packages/coding-agent/docs/providers.md) and [the frozen pricing analysis](research/pricing.md).
+Pi 0.84.1’s provider documentation says Claude Pro/Max usage from third-party harnesses uses separately billed extra usage. Codex subscription usage is tracked here using API-equivalent rates rather than a personal API invoice. Inspect the provider’s actual account settings before treating either login as included usage. See [Pi provider documentation](https://github.com/earendil-works/pi/blob/v0.84.1/packages/coding-agent/docs/providers.md) and [the frozen pricing analysis](research/pricing.md).
 
 ## Start the web service and worker independently
 

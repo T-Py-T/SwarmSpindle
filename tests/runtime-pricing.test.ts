@@ -64,7 +64,7 @@ describe('payload allowlist for Pi 1.7.0 request shapes', () => {
     expect(() => validatePayload(opus, 16000, withBlock({ type: 'tool_addition', tool: { type: 'tool_definition', definition: { name: 'Write', input_schema: { type: 'object' } } } }))).not.toThrow();
   });
 
-  // Source: Pi upgrade plan probe, the 9 risky Pi 1.7 shapes; today's denylist let 8 of them through.
+  // Source: Pi upgrade plan probe, the 9 risky Pi 1.7 shapes; the old denylist on main let 8 of them through.
   const probed: Array<[string, ModelBinding, Record<string, unknown>]> = [
     ['GPT top-level paid web search', codex, { ...codexPayload(), tools: [{ type: 'web_search' }] }],
     ['GPT web search inside additional_tools', codex, withInput({ type: 'additional_tools', role: 'developer', tools: [{ type: 'web_search' }] })],

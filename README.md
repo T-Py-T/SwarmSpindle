@@ -48,7 +48,7 @@ bun test
 bun tooling/budget-probe.ts plan opus48
 ```
 
-`typecheck` and `build` completed. `bun test` reported 272 pass, 36 skip, 0 fail across 308 tests in 23 files. `bun audit --audit-level=high` found no high or critical advisories. The skips are the installed-browser dashboard suite and the real rootless Podman suite. Skipped container tests are not evidence of containment. `budget-probe.ts plan` prints the two-peer Opus spec and `"paidRequests": false`. It does not send a model request.
+`typecheck` and `build` completed. `bun test` reported 294 pass, 36 skip, 0 fail across 330 tests in 23 files. `bun audit --audit-level=high` found no high or critical advisories. The skips are the installed-browser dashboard suite and the real rootless Podman suite. Skipped container tests are not evidence of containment. `budget-probe.ts plan` prints the two-peer Opus spec and `"paidRequests": false`. It does not send a model request.
 
 Not checked, and not claimed:
 

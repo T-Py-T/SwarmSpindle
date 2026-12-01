@@ -121,7 +121,7 @@ describe('swarm admission circuit', () => {
     expect((await current.admission.acquire(current.actor, 100, 'Still open', signal())).ceilingMicros).toBe(100);
   });
 
-  // Source: Pi upgrade plan, beta-header gate. Pi 1.7 can add message-threads, fallback and effort betas that the payload check never sees.
+  // Source: Pi upgrade plan, beta-header gate. The payload check refuses unaudited betas in params.betas but cannot see the wire header, so a later Pi or SDK path could still set message-threads, fallback or effort betas there.
   test('an unaudited anthropic-beta header is refused before dispatch and releases its hold at $0', async () => {
     const current = fixture(); let calls = 0;
     const send = intercepted(async () => { calls++; return new Response(); });
