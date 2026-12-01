@@ -64,7 +64,8 @@ describe('operator launch contract',()=>{
       const status=await cli(root,'status');expect(status.code).toBe(0);
       expect(JSON.parse(status.stdout).swarms).toEqual([]);
     }
-  });
+  // 22 CLI processes run one after another; bun's 5 s default fails on a busy machine. 30 s matches scripts/ci-local.sh.
+  },30_000);
   test('accepts seed directory and working target flags in either order with byte-exact seeds',async()=>{
     const root=await fixture();const seeds=join(root,'seed directory');await mkdir(seeds);
     const bytes=Buffer.from([0,255,1,42,128]);await writeFile(join(seeds,'reference.bin'),bytes);
