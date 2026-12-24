@@ -37,6 +37,9 @@ bun test
 
 `scripts/ci-local.sh` runs the same gate CI runs.
 
+See the [Linux notes](docs/OPERATIONS.md#linux) for the ordinary checks,
+optional Podman prerequisites, and known gaps.
+
 To bump the pinned Bun version, update `bun-version` in
 `.github/workflows/ci.yml`, `@types/bun` and `engines.bun` in `package.json`,
 and the version noted above in `CONTRIBUTING.md`, then rerun:

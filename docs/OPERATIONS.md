@@ -33,6 +33,8 @@ This guide describes the current implementation. Installation checks, determinis
    export SWARM_PODMAN_CONNECTION=YOUR_ROOTLESS_CONNECTION
    ```
 
+   An empty `SWARM_PODMAN_CONNECTION` tells the worker and `just sandbox-build` to use Podman’s default engine. In that case, omit `--connection` and its value from both commands below.
+
 6. Verify the selected engine. The result must be `true`:
 
    ```sh
@@ -206,10 +208,10 @@ Task prompts, conversations, session files, and references may contain private i
 | `SWARM_PORT` | `5178` | Loopback control/dashboard port. |
 | `SWARM_PREVIEW_PORT` | `5179` | Separate loopback artifact preview port. Must differ from the control port. |
 | `SWARM_MAX_CONCURRENT` | `2` | Active swarm limit per worker; integer from 1 through 16. |
-| `SWARM_PODMAN_CONNECTION` | `podman-machine-default` on macOS | Explicit Podman connection used by the sandbox adapter. |
+| `SWARM_PODMAN_CONNECTION` | `podman-machine-default` on macOS, none on Linux (Podman’s default engine) | Selects a named connection for `just sandbox-build` and the sandbox adapter. An empty value omits `--connection` on both platforms. |
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | Pi configuration and native authentication location. |
 
-Ports must be integers from 1024 through 65535. Keep the sandbox directory under a location shared into the Podman VM. Its path must have no symlink components or commas.
+Ports must be integers from 1024 through 65535. On macOS, keep the sandbox directory under a location shared into the Podman VM. On both platforms, the path must have no symlink components or commas.
 
 Current spec defaults are 100 turns per agent, a one-hour run deadline, a 120-second idle timeout, and 16,000 requested output tokens. The spec accepts 1–100 agents. The CLI deliberately supports only the audited exact models and High reasoning.
 
@@ -252,7 +254,7 @@ Without the flag, the container integration suite skips its real execution check
 | Budget cannot cover one request | Compare the cap with the model’s conservative reservation. A smaller output request does not reduce the Codex envelope. |
 | Agents wait despite remaining budget | Inspect reserved and uncertain amounts. Active reservations reduce available admission capacity. |
 | Rootless engine or image check fails | Verify `SWARM_PODMAN_CONNECTION`, rootless status, and image construction on that connection. |
-| Sandbox directory rejected | Use an absolute, VM-shared directory without symlink components or commas. |
+| Sandbox directory rejected | Use an absolute path without symlink components or commas. On macOS, share the directory with the Podman VM. |
 | Claim or revision conflict | Read the current revision, coordinate ownership, and republish the complete changeset. Do not bypass the claim. |
 | Preview misses remote assets | Make the artifact self-contained. The preview and agent containers intentionally block external network access. |
 | Dashboard rejects `localhost` | Open the exact `http://127.0.0.1:PORT` address. |
@@ -266,9 +268,9 @@ Each swarm retains at most 100 MiB of cumulative historical file contents. Revis
 
 Linux is best effort. The project is developed and validated on one Mac. A Linux checkout can run the ordinary checks, but no one has validated Podman containment or the host-browser suite on Linux.
 
-Prerequisites: Bun 1.4.2. For the optional container checks, also a rootless Podman engine and the built sandbox image.
+### Run the ordinary checks
 
-Expected to pass on Linux, with no Podman or browser:
+Use Bun 1.4.2. These commands should pass from the repository root without Podman or a browser:
 
 ```sh
 bun install --frozen-lockfile
@@ -278,20 +280,44 @@ bun audit --audit-level=high
 bun test
 ```
 
-Known gaps compared with the Mac:
-
-- On macOS the sandbox defaults to the `podman-machine-default` connection. On Linux it uses Podman's default connection unless you export `SWARM_PODMAN_CONNECTION`.
-- The browser suite looks for Microsoft Edge at its standard macOS path, so `SIMPLESWARM_BROWSER_INTEGRATION=1 bun test tests/browser.test.ts` is not expected to run on Linux.
-- The `just sandbox-build` recipe passes a `--connection` flag; on Linux without a Podman machine, export `SWARM_PODMAN_CONNECTION` or run the `podman build` command in the justfile by hand.
-
-If a rootless Podman engine is ready, you may try the container checks. Treat the result as new evidence to record, not as parity with the Mac:
-
-```sh
-just sandbox-build
-SIMPLESWARM_SANDBOX_INTEGRATION=1 bun test tests/sandbox.integration.test.ts
-```
+With `just` installed, `just check` runs typecheck and build, and `just test` runs `bun test`. Without `just`, Bun skips the `sandbox-build` dry-run test.
 
 GitHub Actions runs on Linux and covers typecheck, build, audit and the ordinary tests. It does not replace Mac and Podman validation, and a green run does not show that sandbox containment works. When Actions cannot run because of account billing, run the same commands locally with `scripts/ci-local.sh`.
+
+### Try the optional container checks
+
+Native Linux runs Podman without a VM. Leave `SWARM_PODMAN_CONNECTION` unset to use Podman’s default engine. Both `just sandbox-build` and the worker omit `--connection` when the variable is unset or empty on Linux. Export it only to select a name from `podman system connection list`.
+
+1. Confirm that the engine runs rootless. This command must print `true`:
+
+   ```sh
+   podman info --format '{{.Host.Security.Rootless}}'
+   ```
+
+   For a named connection, use `podman --connection "$SWARM_PODMAN_CONNECTION" info --format '{{.Host.Security.Rootless}}'` instead.
+
+2. On the engine host, check that systemd delegates the `cpu`, `memory` and `pids` controllers to the user running Podman. The output must include all three:
+
+   ```sh
+   cat "/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers"
+   ```
+
+   The sandbox requests `--cpus=2 --memory=768m --pids-limit=128`. Without CPU delegation, rootless Podman can reject the first sandboxed command with ``crun: the requested cgroup controller `cpu` is not available``. See [Podman troubleshooting, item 26](https://github.com/containers/podman/blob/main/troubleshooting.md#26-running-containers-with-resource-limits-fails-with-a-permissions-error).
+
+3. Use `just` to build the image, then run the integration suite from the repository root:
+
+   ```sh
+   just sandbox-build
+   SIMPLESWARM_SANDBOX_INTEGRATION=1 bun test tests/sandbox.integration.test.ts
+   ```
+
+`just doctor` checks the rootless engine and image, but not controller delegation. A zero exit code also requires Pi authentication for both supported models. Record the integration results separately from the readiness check.
+
+### Known Linux gaps
+
+- The integration tests use `~/.cache/simpleswarmsystem/sandbox` for snapshots by default. The worker uses `$SWARM_DATA_DIR/sandbox` (normally `~/.local/share/simpleswarmsystem/sandbox`). Neither path may contain symlink components or commas.
+- The read-only snapshot bind mount sets no SELinux relabel option. No one has tested it on an SELinux-enforcing host such as Fedora or RHEL. Record any mount failure as a gap. Do not disable SELinux.
+- The browser suite looks for Microsoft Edge at its standard macOS path, so `SIMPLESWARM_BROWSER_INTEGRATION=1 bun test tests/browser.test.ts` is not expected to run on Linux.
 
 ## Existing installations
 
