@@ -20,5 +20,8 @@ check:
     bun run typecheck
     bun run build
 
+podman_connection := env("SWARM_PODMAN_CONNECTION", if os() == "macos" { "podman-machine-default" } else { "" })
+podman_flags := if podman_connection == "" { "" } else { " --connection " + quote(podman_connection) }
+
 sandbox-build:
-    podman --connection "${SWARM_PODMAN_CONNECTION:-podman-machine-default}" build --tag localhost/simpleswarm-sandbox:1 --file tooling/sandbox/Dockerfile .
+    podman{{podman_flags}} build --tag localhost/simpleswarm-sandbox:1 --file tooling/sandbox/Dockerfile .
