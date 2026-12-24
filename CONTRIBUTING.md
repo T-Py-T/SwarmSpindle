@@ -37,6 +37,17 @@ bun test
 
 `scripts/ci-local.sh` runs the same gate CI runs.
 
+To bump the pinned Bun version, update `bun-version` in
+`.github/workflows/ci.yml`, `@types/bun` and `engines.bun` in `package.json`,
+and the version noted above in `CONTRIBUTING.md`, then rerun:
+
+```bash
+bun install --frozen-lockfile
+bun run typecheck
+bun run build
+bun test
+```
+
 If you change the sandbox adapter or container behavior, also run the real
 container checks with a ready rootless Podman engine and built image:
 
@@ -67,4 +78,7 @@ measured.
    with the actual CLI and environment variables.
 4. Do not include provider tokens, local Pi configuration, swarm database
    files, or real exported task content in a pull request.
-5. Wait for the pull-request checks to pass before requesting merge.
+5. Wait for the pull-request checks to pass before requesting merge. GitHub
+   Actions may read **CI blocked by billing** on the organization; when org
+   Actions are unavailable, run `./scripts/ci-local.sh` (or `act`) locally and
+   include the results in the pull request.
