@@ -75,7 +75,7 @@ just sandbox-build
 #       build --tag localhost/simpleswarm-sandbox:1 --file tooling/sandbox/Dockerfile .
 ```
 
-If the connection is not `podman-machine-default`, export `SWARM_PODMAN_CONNECTION` for the worker, `doctor`, and sandbox commands. [Prepare the Mac](docs/OPERATIONS.md#prepare-the-mac) is the longer checklist.
+For a different named connection, export `SWARM_PODMAN_CONNECTION` for the worker, `doctor`, and sandbox commands. If you set it to an empty string, `just sandbox-build` omits `--connection`. Omit the flag and its value from the manual command too. [Prepare the Mac](docs/OPERATIONS.md#prepare-the-mac) is the longer checklist.
 
 Log in with the pinned Pi CLI and your own provider account. Leave without sending a task:
 
